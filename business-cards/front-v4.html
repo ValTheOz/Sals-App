@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Sal's Detailed Shine — Front v4</title>
+<style>
+  :root {
+    --navy: #061A3B;
+    --navy-deep: #061528;
+    --steel-blue: #B8D4E8;
+    --chrome-light: #EAF1F8;
+    --chrome-mid: #9FB7CC;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    background: #1a1a1a;
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    padding: 0;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+  }
+
+  /* 1050 x 600 px = 3.5" x 2" @ 300 DPI */
+  .card {
+    width: 1050px;
+    height: 600px;
+    position: relative;
+    overflow: hidden;
+    background: #061A3B;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Cropped emblem-only image (no old SAL'S text) */
+  .logo-wrap {
+    position: relative;
+    margin-top: 0;
+    width: 640px;
+    height: auto;
+    z-index: 3;
+    /* Soft fade at edges so the image blends into card bg */
+    -webkit-mask-image: radial-gradient(ellipse at center, #000 60%, transparent 95%);
+    mask-image: radial-gradient(ellipse at center, #000 60%, transparent 95%);
+  }
+
+  .logo-img {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  /* New SAL'S wordmark — Georgia chrome serif (matches back) */
+  .brand {
+    font-family: 'Georgia', 'Times New Roman', serif;
+    font-size: 88px;
+    font-weight: 700;
+    letter-spacing: 6px;
+    background: linear-gradient(180deg,
+      var(--chrome-light) 0%,
+      #ffffff 35%,
+      var(--chrome-mid) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    line-height: 1;
+    margin-top: 8px;
+    position: relative;
+    z-index: 3;
+  }
+
+  .tagline-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: 14px;
+    position: relative;
+    z-index: 3;
+  }
+
+  .accent-bar {
+    width: 36px;
+    height: 1px;
+    background: linear-gradient(to right, transparent, var(--chrome-mid));
+    opacity: 0.7;
+  }
+
+  .accent-bar.right {
+    background: linear-gradient(to left, transparent, var(--chrome-mid));
+  }
+
+  .tagline {
+    font-family: 'Helvetica Neue', sans-serif;
+    font-size: 16px;
+    font-weight: 300;
+    letter-spacing: 10px;
+    color: var(--chrome-light);
+    text-transform: uppercase;
+  }
+
+  /* Subtle dot grid */
+  .dots {
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(circle, rgba(184,212,232,0.08) 1px, transparent 1px);
+    background-size: 24px 24px;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  /* Diagonal corner accent */
+  .corner-accent {
+    position: absolute;
+    top: -40px;
+    right: -40px;
+    width: 240px;
+    height: 240px;
+    background: linear-gradient(135deg, transparent 50%, rgba(184,212,232,0.10) 50%, rgba(184,212,232,0.03) 100%);
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  .frame-line-bl {
+    position: absolute;
+    bottom: 28px;
+    left: 56px;
+    width: 80px;
+    height: 1px;
+    background: linear-gradient(to right, var(--chrome-light), transparent);
+    opacity: 0.5;
+    z-index: 2;
+  }
+
+  .frame-line-tr {
+    position: absolute;
+    top: 28px;
+    right: 56px;
+    width: 80px;
+    height: 1px;
+    background: linear-gradient(to left, var(--chrome-light), transparent);
+    opacity: 0.5;
+    z-index: 2;
+  }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="dots"></div>
+  <div class="corner-accent"></div>
+  <div class="frame-line-bl"></div>
+  <div class="frame-line-tr"></div>
+
+  <div class="logo-wrap">
+    <img class="logo-img" src="sals-emblem-clean.png" alt="Sal's Emblem">
+  </div>
+
+  <div class="brand">SAL'S</div>
+
+  <div class="tagline-row">
+    <div class="accent-bar"></div>
+    <div class="tagline">Detailed Shine</div>
+    <div class="accent-bar right"></div>
+  </div>
+</div>
+
+</body>
+</html>

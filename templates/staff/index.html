@@ -1,0 +1,272 @@
+{% extends "base.html" %}
+{% block title %}Staff — SAL'S Detailed Shine{% endblock %}
+
+{% block head %}
+<style>
+    @keyframes pulse-dot {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.5; transform: scale(1.4); }
+    }
+    .pulse-dot {
+        animation: pulse-dot 1.5s ease-in-out infinite;
+    }
+    .avatar-manager { background: linear-gradient(135deg, #f59e0b, #d97706); }
+    .avatar-detailer { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+    .avatar-front_desk { background: linear-gradient(135deg, #8b5cf6, #7c3aed); }
+
+    .staff-expand-enter { max-height: 0; opacity: 0; overflow: hidden; transition: max-height 0.35s ease, opacity 0.25s ease; }
+    .staff-expand-active { max-height: 800px; opacity: 1; }
+
+    .detail-stat {
+        background: rgba(255,255,255,0.5);
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(255,255,255,0.8);
+        border-radius: 12px;
+        padding: 12px 10px;
+        text-align: center;
+    }
+    .detail-stat .val { font-size: 1.25rem; font-weight: 800; color: #0a1628; letter-spacing: -0.02em; }
+    .detail-stat .lbl { font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.1em; color: #64748b; font-weight: 600; margin-top: 2px; }
+
+    .ticket-row { border-left: 3px solid transparent; transition: all 0.15s ease; }
+    .ticket-row:hover { background: rgba(59,130,246,0.04); border-left-color: #3b82f6; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div x-data="{showAdd: false}">
+    <div class="flex items-center justify-between mb-5">
+        <div>
+            <h1 class="text-xl font-black text-sas-navy tracking-tight">Staff</h1>
+            <p class="text-xs text-sas-muted mt-0.5">{{ staff | length }} active member{{ 's' if staff | length != 1 else '' }}</p>
+        </div>
+        <button @click="showAdd = !showAdd" class="btn-primary text-sm tap-target">
+            <span x-text="showAdd ? 'Cancel' : '+ Add Staff'"></span>
+        </button>
+    </div>
+
+    <!-- Add Staff Form -->
+    <div x-show="showAdd" x-collapse class="card p-5 mb-5">
+        <h2 class="text-sm font-bold text-sas-navy mb-3">New Staff Member</h2>
+        <form method="POST" action="/staff/add" class="space-y-3">
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="text-xs text-sas-muted uppercase font-semibold">Full Name *</label>
+                    <input type="text" name="full_name" required class="w-full bg-sas-bg border border-sas-border rounded-lg px-3 py-2 text-sas-text mt-1 tap-target">
+                </div>
+                <div>
+                    <label class="text-xs text-sas-muted uppercase font-semibold">Role</label>
+                    <select name="role" class="w-full bg-sas-bg border border-sas-border rounded-lg px-3 py-2 text-sas-text mt-1 tap-target">
+                        <option value="detailer">Detailer</option>
+                        <option value="manager">Manager</option>
+                        <option value="front_desk">Front Desk</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-xs text-sas-muted uppercase font-semibold">Phone</label>
+                    <input type="text" name="phone" class="w-full bg-sas-bg border border-sas-border rounded-lg px-3 py-2 text-sas-text mt-1 tap-target">
+                </div>
+                <div>
+                    <label class="text-xs text-sas-muted uppercase font-semibold">Hourly Rate ($)</label>
+                    <input type="number" step="0.01" name="hourly_rate" class="w-full bg-sas-bg border border-sas-border rounded-lg px-3 py-2 text-sas-text mt-1 tap-target" placeholder="20.00">
+                </div>
+            </div>
+            <button type="submit" class="btn-primary w-full tap-target">Add Staff Member</button>
+        </form>
+    </div>
+
+    <!-- Staff Cards -->
+    <div class="space-y-3">
+        {% for s in staff %}
+        <div x-data="{open: false, loaded: false, stats: null, tickets: [], shifts: []}"
+             class="card overflow-hidden transition-all"
+             :class="open ? 'glow-blue' : ''">
+            <!-- Card Header (always visible) -->
+            <div class="p-4 cursor-pointer select-none" @click="open = !open; if (!loaded) { loadStaffDetail({{ s.id }}, $data); loaded = true; }">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <!-- Avatar with gradient -->
+                        <div class="w-11 h-11 rounded-full flex items-center justify-center text-sm font-bold text-white shadow-md avatar-{{ s.role }}">
+                            {{ s.full_name[0] }}
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="font-bold text-sas-navy">{{ s.full_name }}</span>
+                                {% if s.today_clock_in and not s.today_clock_out %}
+                                <span class="flex items-center gap-1 bg-green-50 text-green-700 text-[10px] font-bold px-2 py-0.5 rounded-full border border-green-200/50">
+                                    <span class="w-2 h-2 bg-green-500 rounded-full pulse-dot"></span>
+                                    On Shift
+                                </span>
+                                {% elif s.today_clock_out %}
+                                <span class="text-[10px] font-semibold text-sas-muted bg-gray-100 px-2 py-0.5 rounded-full">Done</span>
+                                {% endif %}
+                            </div>
+                            <div class="text-xs text-sas-muted mt-0.5">
+                                {{ s.role | replace('_', ' ') | title }}
+                                {% if s.hourly_rate %} &middot; ${{ "%.0f"|format(s.hourly_rate) }}/hr{% endif %}
+                                {% if s.phone %} &middot; {{ s.phone }}{% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <!-- Today's tickets -->
+                        <div class="text-right mr-1">
+                            <div class="text-base font-black text-sas-navy tabular-nums">{{ s.tickets_today or 0 }}</div>
+                            <div class="text-[10px] text-sas-muted font-semibold uppercase tracking-wide">today</div>
+                        </div>
+                        <!-- Clock in/out buttons -->
+                        {% if s.today_clock_in and not s.today_clock_out %}
+                        <form method="POST" action="/staff/clock-out" @click.stop>
+                            <input type="hidden" name="staff_id" value="{{ s.id }}">
+                            <button class="bg-red-50 text-red-600 px-3 py-2 rounded-xl text-xs font-bold tap-target hover:bg-red-100 border border-red-200/50 transition">Clock Out</button>
+                        </form>
+                        {% elif not s.today_clock_out %}
+                        <form method="POST" action="/staff/clock-in" @click.stop>
+                            <input type="hidden" name="staff_id" value="{{ s.id }}">
+                            <button class="bg-green-50 text-green-600 px-3 py-2 rounded-xl text-xs font-bold tap-target hover:bg-green-100 border border-green-200/50 transition">Clock In</button>
+                        </form>
+                        {% endif %}
+                        <!-- Expand chevron -->
+                        <svg class="w-5 h-5 text-sas-muted transition-transform duration-300" :class="open ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Expandable Detail Panel -->
+            <div x-show="open" x-collapse>
+                <div class="px-4 pb-5 border-t border-sas-border/50">
+                    <!-- Loading state -->
+                    <template x-if="!stats">
+                        <div class="py-8 text-center">
+                            <div class="inline-block w-5 h-5 border-2 border-sas-steel/30 border-t-sas-steel rounded-full animate-spin"></div>
+                            <p class="text-xs text-sas-muted mt-2">Loading stats...</p>
+                        </div>
+                    </template>
+
+                    <template x-if="stats">
+                        <div>
+                            <!-- Stats Grid -->
+                            <div class="grid grid-cols-3 gap-2 mt-4 mb-4">
+                                <div class="detail-stat">
+                                    <div class="val" x-text="stats.week_tickets"></div>
+                                    <div class="lbl">This Week</div>
+                                </div>
+                                <div class="detail-stat">
+                                    <div class="val" x-text="stats.month_tickets"></div>
+                                    <div class="lbl">This Month</div>
+                                </div>
+                                <div class="detail-stat">
+                                    <div class="val" x-text="'$' + Number(stats.total_revenue).toLocaleString('en-US', {maximumFractionDigits: 0})"></div>
+                                    <div class="lbl">Revenue</div>
+                                </div>
+                                <div class="detail-stat">
+                                    <div class="val" x-text="'$' + Number(stats.total_tips).toLocaleString('en-US', {maximumFractionDigits: 0})"></div>
+                                    <div class="lbl">Tips Earned</div>
+                                </div>
+                                <div class="detail-stat">
+                                    <div class="val" x-text="Number(stats.hours_week).toFixed(1)"></div>
+                                    <div class="lbl">Hrs This Week</div>
+                                </div>
+                                <div class="detail-stat">
+                                    <div class="val" x-text="Number(stats.hours_month).toFixed(1)"></div>
+                                    <div class="lbl">Hrs This Month</div>
+                                </div>
+                            </div>
+
+                            <!-- Recent Tickets -->
+                            <div class="mb-3">
+                                <h3 class="text-[11px] font-bold text-sas-muted uppercase tracking-wider mb-2">Recent Tickets</h3>
+                                <template x-if="tickets.length === 0">
+                                    <p class="text-xs text-sas-muted py-2">No recent tickets</p>
+                                </template>
+                                <div class="space-y-0.5 rounded-xl overflow-hidden">
+                                    <template x-for="t in tickets" :key="t.ticket_ref">
+                                        <div class="ticket-row flex items-center justify-between px-3 py-2 bg-white/40">
+                                            <div class="flex items-center gap-2.5">
+                                                <span class="text-xs font-mono font-bold text-sas-steel" x-text="t.ticket_ref"></span>
+                                                <span class="text-xs text-sas-text font-medium" x-text="t.service_name"></span>
+                                            </div>
+                                            <div class="flex items-center gap-2">
+                                                <span class="text-xs font-bold text-sas-navy" x-text="'$' + Number(t.price).toFixed(0)"></span>
+                                                <span class="text-[10px] px-1.5 py-0.5 rounded-md font-bold"
+                                                      :class="{
+                                                          'status-done': t.status === 'done',
+                                                          'status-in_progress': t.status === 'in_progress',
+                                                          'status-queued': t.status === 'queued',
+                                                          'status-cancelled': t.status === 'cancelled'
+                                                      }"
+                                                      x-text="t.status.replace('_', ' ')"></span>
+                                            </div>
+                                        </div>
+                                    </template>
+                                </div>
+                            </div>
+
+                            <!-- Shift History -->
+                            <div>
+                                <h3 class="text-[11px] font-bold text-sas-muted uppercase tracking-wider mb-2">Recent Shifts</h3>
+                                <template x-if="shifts.length === 0">
+                                    <p class="text-xs text-sas-muted py-2">No shift history</p>
+                                </template>
+                                <div class="space-y-1">
+                                    <template x-for="sh in shifts" :key="sh.id">
+                                        <div class="flex items-center justify-between px-3 py-2 bg-white/40 rounded-lg">
+                                            <div class="flex items-center gap-2">
+                                                <span class="text-xs font-semibold text-sas-navy" x-text="sh.date"></span>
+                                                <span class="text-[10px] text-sas-muted" x-text="sh.clock_in + (sh.clock_out ? ' - ' + sh.clock_out : ' - now')"></span>
+                                            </div>
+                                            <div class="flex items-center gap-2">
+                                                <span class="text-xs font-bold text-sas-navy" x-text="sh.hours ? sh.hours.toFixed(1) + 'h' : '--'"></span>
+                                                <span class="text-[10px] text-sas-muted" x-text="sh.tickets_completed + ' tickets'"></span>
+                                            </div>
+                                        </div>
+                                    </template>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+
+        {% if not staff %}
+        <div class="card p-10 text-center">
+            <div class="w-14 h-14 rounded-full bg-sas-bg flex items-center justify-center mx-auto mb-3">
+                <svg class="w-7 h-7 text-sas-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+                </svg>
+            </div>
+            <p class="text-sm text-sas-muted font-medium">No staff members yet</p>
+            <p class="text-xs text-sas-muted/60 mt-1">Click "+ Add Staff" to get started</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function loadStaffDetail(staffId, component) {
+    fetch('/staff/api/' + staffId)
+        .then(r => r.json())
+        .then(data => {
+            component.stats = data.stats;
+            component.tickets = data.recent_tickets;
+            component.shifts = data.shifts;
+        })
+        .catch(err => {
+            console.error('Failed to load staff detail:', err);
+            component.stats = {
+                week_tickets: 0, month_tickets: 0,
+                total_revenue: 0, total_tips: 0,
+                hours_week: 0, hours_month: 0
+            };
+            component.tickets = [];
+            component.shifts = [];
+        });
+}
+</script>
+{% endblock %}

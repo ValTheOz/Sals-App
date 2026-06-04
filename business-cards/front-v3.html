@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Sal's Detailed Shine — Front v3</title>
+<style>
+  :root {
+    --navy: #0A1F3D;
+    --steel-blue: #B8D4E8;
+    --chrome-light: #EAF1F8;
+    --chrome-mid: #9FB7CC;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    background: #1a1a1a;
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    padding: 0;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+  }
+
+  /* 1050 x 600 px = 3.5" x 2" @ 300 DPI */
+  .card {
+    width: 1050px;
+    height: 600px;
+    position: relative;
+    overflow: hidden;
+    background: #0A1F3D;
+  }
+
+  /* The actual logo image, centered/contained */
+  .logo-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+  }
+
+  /* Subtle dot grid overlay for premium texture */
+  .dots {
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(circle, rgba(184,212,232,0.08) 1px, transparent 1px);
+    background-size: 24px 24px;
+    pointer-events: none;
+    mix-blend-mode: screen;
+  }
+
+  /* Diagonal chrome accent — top right corner, matches back */
+  .corner-accent {
+    position: absolute;
+    top: -40px;
+    right: -40px;
+    width: 240px;
+    height: 240px;
+    background: linear-gradient(135deg, transparent 50%, rgba(184,212,232,0.10) 50%, rgba(184,212,232,0.03) 100%);
+    pointer-events: none;
+  }
+
+  /* Bottom-left frame line */
+  .frame-line-bl {
+    position: absolute;
+    bottom: 28px;
+    left: 56px;
+    width: 80px;
+    height: 1px;
+    background: linear-gradient(to right, var(--chrome-light), transparent);
+    opacity: 0.5;
+  }
+
+  /* Top-right frame line */
+  .frame-line-tr {
+    position: absolute;
+    top: 28px;
+    right: 56px;
+    width: 80px;
+    height: 1px;
+    background: linear-gradient(to left, var(--chrome-light), transparent);
+    opacity: 0.5;
+  }
+
+  /* Optional radial highlight to add depth */
+  .light-overlay {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at top right, rgba(111,163,199,0.10) 0%, transparent 50%),
+      radial-gradient(ellipse at bottom left, rgba(184,212,232,0.06) 0%, transparent 50%);
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <img class="logo-img" src="sals-front-original.png" alt="Sal's Detailed Shine">
+  <div class="light-overlay"></div>
+  <div class="dots"></div>
+  <div class="corner-accent"></div>
+  <div class="frame-line-bl"></div>
+  <div class="frame-line-tr"></div>
+</div>
+
+</body>
+</html>

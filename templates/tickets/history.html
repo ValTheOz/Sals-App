@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+{% block title %}History — SAL'S Detailed Shine{% endblock %}
+
+{% block content %}
+<div x-data="{ showRange: {{ 'true' if date_from else 'false' }} }">
+    <div class="flex items-center justify-between mb-5">
+        <h1 class="text-xl font-bold text-sas-navy">Ticket History</h1>
+        <div class="text-sm text-sas-muted font-medium">{{ tickets|length }} ticket{{ 's' if tickets|length != 1 }}</div>
+    </div>
+
+    <!-- Status Filter Pills -->
+    <div class="flex gap-2 mb-4 overflow-x-auto pb-1">
+        {% set statuses = [('', 'All'), ('queued', 'Queued'), ('in_progress', 'In Progress'), ('done', 'Done'), ('cancelled', 'Cancelled')] %}
+        {% for val, label in statuses %}
+        <a href="/history?status={{ val }}{% if date %}&date={{ date }}{% endif %}{% if date_from %}&date_from={{ date_from }}&date_to={{ date_to }}{% endif %}"
+            class="px-3.5 py-1.5 rounded-full text-xs font-bold transition shrink-0 border
+            {% if status_filter == val or (not status_filter and val == '') %}
+                {% if val == 'queued' %}bg-amber-100 text-amber-700 border-amber-200
+                {% elif val == 'in_progress' %}bg-blue-100 text-blue-700 border-blue-200
+                {% elif val == 'done' %}bg-emerald-100 text-emerald-700 border-emerald-200
+                {% elif val == 'cancelled' %}bg-red-100 text-red-700 border-red-200
+                {% else %}bg-sas-navy text-white border-sas-navy{% endif %}
+            {% else %}bg-white/60 text-sas-muted border-gray-200 hover:bg-white hover:text-sas-navy{% endif %}">
+            {{ label }}
+        </a>
+        {% endfor %}
+    </div>
+
+    <!-- Filter Card -->
+    <div class="card p-4 mb-5">
+        <div class="flex flex-wrap items-end gap-3">
+            <!-- Single Date -->
+            <div class="flex-1 min-w-[140px]">
+                <label class="text-xs text-sas-muted uppercase tracking-wider font-semibold block mb-1">Date</label>
+                <form method="GET" action="/history" class="flex gap-2" id="singleDateForm">
+                    <input type="date" name="date" value="{{ date or '' }}"
+                        class="w-full bg-white/60 border border-gray-200 rounded-xl px-3 py-2.5 text-sas-text tap-target text-sm">
+                    {% if status_filter %}<input type="hidden" name="status" value="{{ status_filter }}">{% endif %}
+                    <button class="btn-primary tap-target text-sm px-4">Go</button>
+                </form>
+            </div>
+
+            <div class="text-sas-muted text-sm font-medium">or</div>
+
+            <!-- Date Range Toggle -->
+            <button @click="showRange = !showRange"
+                class="text-sm font-semibold text-sas-steel hover:text-sas-navy transition tap-target flex items-center gap-1">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                Date Range
+            </button>
+
+            {% if date or date_from or status_filter %}
+            <a href="/history" class="text-sm text-sas-muted hover:text-red-500 transition font-medium">Clear All</a>
+            {% endif %}
+        </div>
+
+        <!-- Date Range Filter -->
+        <div x-show="showRange" x-transition class="mt-4 pt-4 border-t border-gray-200">
+            <form method="GET" action="/history" class="flex flex-wrap items-end gap-3">
+                <div class="flex-1 min-w-[140px]">
+                    <label class="text-xs text-sas-muted uppercase tracking-wider font-semibold block mb-1">From</label>
+                    <input type="date" name="date_from" value="{{ date_from or '' }}"
+                        class="w-full bg-white/60 border border-gray-200 rounded-xl px-3 py-2.5 text-sas-text tap-target text-sm">
+                </div>
+                <div class="flex-1 min-w-[140px]">
+                    <label class="text-xs text-sas-muted uppercase tracking-wider font-semibold block mb-1">To</label>
+                    <input type="date" name="date_to" value="{{ date_to or '' }}"
+                        class="w-full bg-white/60 border border-gray-200 rounded-xl px-3 py-2.5 text-sas-text tap-target text-sm">
+                </div>
+                {% if status_filter %}<input type="hidden" name="status" value="{{ status_filter }}">{% endif %}
+                <button class="btn-primary tap-target text-sm px-4">Filter</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Summary strip (when filtered) -->
+    {% if tickets and (date or date_from) %}
+    {% set done_tickets = tickets|selectattr('status','equalto','done')|list %}
+    {% set total_rev = done_tickets|map(attribute='service_price')|sum %}
+    <div class="grid grid-cols-3 gap-2 mb-5">
+        <div class="stat-card">
+            <div class="stat-value">{{ tickets|length }}</div>
+            <div class="stat-label">Total Tickets</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ done_tickets|length }}</div>
+            <div class="stat-label">Completed</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">${{ "%.0f"|format(total_rev) }}</div>
+            <div class="stat-label">Revenue</div>
+        </div>
+    </div>
+
+    <!-- Export buttons -->
+    <div class="flex gap-2 mb-5">
+        {% if date_from and date_to %}
+        <a href="/history/export?date_from={{ date_from }}&date_to={{ date_to }}&format=csv"
+            class="flex-1 text-center bg-white border border-sas-border rounded-xl px-4 py-3 text-sm font-semibold text-sas-navy hover:bg-sas-pale transition tap-target">
+            <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            Download CSV
+        </a>
+        <a href="/history/export?date_from={{ date_from }}&date_to={{ date_to }}&format=pdf"
+            class="flex-1 text-center bg-sas-navy text-white rounded-xl px-4 py-3 text-sm font-semibold hover:bg-sas-blue transition tap-target shadow-md">
+            <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+            Print / PDF
+        </a>
+        {% elif date %}
+        <a href="/history/export?date={{ date }}&format=csv"
+            class="flex-1 text-center bg-white border border-sas-border rounded-xl px-4 py-3 text-sm font-semibold text-sas-navy hover:bg-sas-pale transition tap-target">
+            Download CSV
+        </a>
+        <a href="/history/export?date={{ date }}&format=pdf"
+            class="flex-1 text-center bg-sas-navy text-white rounded-xl px-4 py-3 text-sm font-semibold hover:bg-sas-blue transition tap-target shadow-md">
+            Print / PDF
+        </a>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- Group tickets by status -->
+    {% set queued = tickets|selectattr('status','equalto','queued')|list %}
+    {% set in_progress = tickets|selectattr('status','equalto','in_progress')|list %}
+    {% set done = tickets|selectattr('status','equalto','done')|list %}
+    {% set cancelled = tickets|selectattr('status','equalto','cancelled')|list %}
+
+    <!-- 3-Column Kanban: Queued | In Progress | Done -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+
+        <!-- QUEUED Column -->
+        <div>
+            <div class="flex items-center gap-2 mb-3 px-1">
+                <div class="w-2.5 h-2.5 rounded-full bg-amber-400"></div>
+                <span class="text-sm font-extrabold text-sas-navy uppercase tracking-wide">Queued</span>
+                <span class="text-xs font-bold text-amber-600 bg-amber-100 px-2 py-0.5 rounded-full">{{ queued|length }}</span>
+            </div>
+            <div class="space-y-2">
+                {% for t in queued %}
+                {% include "tickets/_history_card.html" %}
+                {% endfor %}
+                {% if not queued %}
+                <div class="border-2 border-dashed border-gray-200 rounded-xl p-6 text-center text-xs text-sas-muted font-medium">No queued tickets</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- IN PROGRESS Column -->
+        <div>
+            <div class="flex items-center gap-2 mb-3 px-1">
+                <div class="w-2.5 h-2.5 rounded-full bg-blue-500"></div>
+                <span class="text-sm font-extrabold text-sas-navy uppercase tracking-wide">In Progress</span>
+                <span class="text-xs font-bold text-blue-600 bg-blue-100 px-2 py-0.5 rounded-full">{{ in_progress|length }}</span>
+            </div>
+            <div class="space-y-2">
+                {% for t in in_progress %}
+                {% include "tickets/_history_card.html" %}
+                {% endfor %}
+                {% if not in_progress %}
+                <div class="border-2 border-dashed border-gray-200 rounded-xl p-6 text-center text-xs text-sas-muted font-medium">No active tickets</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- DONE Column -->
+        <div>
+            <div class="flex items-center gap-2 mb-3 px-1">
+                <div class="w-2.5 h-2.5 rounded-full bg-emerald-500"></div>
+                <span class="text-sm font-extrabold text-sas-navy uppercase tracking-wide">Done</span>
+                <span class="text-xs font-bold text-emerald-600 bg-emerald-100 px-2 py-0.5 rounded-full">{{ done|length }}</span>
+                {% if done %}
+                <span class="ml-auto text-xs font-bold text-emerald-600">${{ "%.0f"|format(done|map(attribute='service_price')|sum) }}</span>
+                {% endif %}
+            </div>
+            <div class="space-y-2">
+                {% for t in done %}
+                {% include "tickets/_history_card.html" %}
+                {% endfor %}
+                {% if not done %}
+                <div class="border-2 border-dashed border-gray-200 rounded-xl p-6 text-center text-xs text-sas-muted font-medium">No completed tickets</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Cancelled (collapsed below if any) -->
+    {% if cancelled %}
+    <div class="mt-5" x-data="{ showCancelled: false }">
+        <button @click="showCancelled = !showCancelled" class="flex items-center gap-2 px-1 mb-3 group cursor-pointer">
+            <div class="w-2.5 h-2.5 rounded-full bg-red-400"></div>
+            <span class="text-sm font-extrabold text-sas-muted uppercase tracking-wide group-hover:text-sas-navy transition">Cancelled</span>
+            <span class="text-xs font-bold text-red-500 bg-red-100 px-2 py-0.5 rounded-full">{{ cancelled|length }}</span>
+            <svg class="w-4 h-4 text-sas-muted transition-transform duration-200" :class="showCancelled && 'rotate-180'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+        </button>
+        <div x-show="showCancelled" x-collapse class="grid grid-cols-1 lg:grid-cols-3 gap-2">
+            {% for t in cancelled %}
+            {% include "tickets/_history_card.html" %}
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    {% if not tickets %}
+    <div class="card p-10 text-center">
+        <div class="text-4xl mb-3 opacity-40">&#x1F4CB;</div>
+        <div class="text-sas-muted font-medium">No tickets found{% if date %} for {{ date }}{% elif date_from %} from {{ date_from }} to {{ date_to }}{% endif %}.</div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

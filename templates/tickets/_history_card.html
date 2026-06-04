@@ -1,0 +1,69 @@
+<div class="card overflow-hidden" x-data="{ open: false }">
+    <div class="p-3.5 cursor-pointer hover:bg-gray-50 transition" @click="open = !open">
+        <div class="flex items-center justify-between mb-1.5">
+            <span class="text-sm font-bold text-sas-navy">{{ t.ticket_ref }}</span>
+            <div class="text-base font-extrabold text-sas-navy">{{ t.service_price|money }}</div>
+        </div>
+        <div class="text-xs font-semibold text-sas-steel truncate">{{ t.service_name }}</div>
+        <div class="text-xs text-sas-muted mt-1 truncate">
+            {% if t.member_name %}
+                <span class="font-semibold text-sas-steel">{{ t.member_ref }}</span> {{ t.member_name }}
+            {% elif t.customer_name %}
+                {{ t.customer_name }}
+            {% else %}
+                <span class="italic">Walk-in</span>
+            {% endif %}
+            {% if t.vehicle_type %} &middot; {{ t.vehicle_type|upper }}{% endif %}
+        </div>
+        <div class="flex items-center justify-between mt-2">
+            <span class="text-[11px] text-sas-muted">{{ t.queued_at.strftime('%I:%M %p') if t.queued_at else '' }}</span>
+            {% if t.tips and t.tips|float > 0 %}
+            <span class="text-[11px] text-emerald-600 font-semibold">+{{ t.tips|money }} tip</span>
+            {% endif %}
+            {% if t.staff_name %}
+            <span class="text-[11px] text-sas-muted font-medium">{{ t.staff_name }}</span>
+            {% endif %}
+        </div>
+    </div>
+    <div x-show="open" x-collapse class="border-t border-gray-100 bg-gray-50/50 px-3.5 py-3">
+        <div class="grid grid-cols-3 gap-x-3 gap-y-2 text-sm">
+            <div>
+                <span class="text-[10px] text-sas-muted uppercase font-semibold">Vehicle</span>
+                <div class="font-semibold text-sas-navy text-xs">{{ t.vehicle_info or (t.vehicle_type or 'N/A')|upper }}</div>
+            </div>
+            <div>
+                <span class="text-[10px] text-sas-muted uppercase font-semibold">Staff</span>
+                <div class="font-semibold text-sas-navy text-xs">{{ t.staff_name or 'Unassigned' }}</div>
+            </div>
+            {% if t.license_plate %}
+            <div>
+                <span class="text-[10px] text-sas-muted uppercase font-semibold">Plate</span>
+                <div class="font-semibold text-sas-navy text-xs">{{ t.license_plate }}</div>
+            </div>
+            {% endif %}
+            {% if t.started_at %}
+            <div>
+                <span class="text-[10px] text-sas-muted uppercase font-semibold">Started</span>
+                <div class="font-medium text-sas-navy text-xs">{{ t.started_at.strftime('%I:%M %p') }}</div>
+            </div>
+            {% endif %}
+            {% if t.completed_at %}
+            <div>
+                <span class="text-[10px] text-sas-muted uppercase font-semibold">Completed</span>
+                <div class="font-medium text-sas-navy text-xs">{{ t.completed_at.strftime('%I:%M %p') }}</div>
+            </div>
+            {% endif %}
+            {% if t.notes %}
+            <div class="col-span-3">
+                <span class="text-[10px] text-sas-muted uppercase font-semibold">Notes</span>
+                <div class="font-medium text-sas-navy text-xs mt-0.5">{{ t.notes }}</div>
+            </div>
+            {% endif %}
+            {% if t.photo_url %}
+            <div class="col-span-3">
+                <img src="{{ t.photo_url }}" alt="Ticket photo" class="mt-1 rounded-lg max-h-32 object-cover border border-sas-border">
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>

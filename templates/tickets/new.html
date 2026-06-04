@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+{% block title %}New Ticket — SAL'S Detailed Shine{% endblock %}
+
+{% block content %}
+<div x-data="newTicketApp()">
+    <div class="flex items-center justify-between mb-5">
+        <div>
+            <a href="/" class="text-sas-steel text-xs hover:text-sas-navy font-medium">&larr; Back to Queue</a>
+            <h1 class="text-xl font-extrabold text-sas-navy mt-1">New Ticket</h1>
+        </div>
+    </div>
+
+    <form method="POST" action="/create">
+        <input type="hidden" name="source" value="walk_in">
+
+        <!-- Step 1: Vehicle Type -->
+        <div class="card p-5 mb-4 glow-blue">
+            <div class="text-xs text-sas-muted uppercase tracking-wider font-bold mb-3">1. Vehicle Type</div>
+            <div class="grid grid-cols-2 gap-3">
+                <button type="button" @click="vehicleType = 'sedan'"
+                    :class="vehicleType == 'sedan' ? 'border-blue-500 bg-blue-50 ring-2 ring-blue-200 shadow-md' : 'border-gray-200 bg-white hover:border-gray-300 hover:shadow'"
+                    class="border-2 p-4 text-center tap-target transition-all rounded-xl">
+                    <div class="text-2xl mb-1">&#x1F697;</div>
+                    <div class="font-bold text-sas-navy">Sedan</div>
+                    <div class="text-[10px] text-sas-muted mt-0.5">Cars & Coupes</div>
+                </button>
+                <button type="button" @click="vehicleType = 'suv'"
+                    :class="vehicleType == 'suv' ? 'border-blue-500 bg-blue-50 ring-2 ring-blue-200 shadow-md' : 'border-gray-200 bg-white hover:border-gray-300 hover:shadow'"
+                    class="border-2 p-4 text-center tap-target transition-all rounded-xl">
+                    <div class="text-2xl mb-1">&#x1F699;</div>
+                    <div class="font-bold text-sas-navy">SUV / Truck</div>
+                    <div class="text-[10px] text-sas-muted mt-0.5">Large Vehicles</div>
+                </button>
+            </div>
+            <input type="hidden" name="vehicle_type" :value="vehicleType">
+        </div>
+
+        <!-- Step 2: Main Wash -->
+        <div class="card p-5 mb-4">
+            <div class="text-xs text-sas-muted uppercase tracking-wider font-bold mb-3">2. Main Wash Package</div>
+            <div class="space-y-2">
+                {% for svc in services if svc.service_type == 'main' %}
+                <button type="button"
+                    @click="selectService({{ svc.id }}, '{{ svc.name }}', {{ svc.price_sedan }}, {{ svc.price_suv }})"
+                    :class="selectedService == {{ svc.id }} ? 'border-blue-500 bg-gradient-to-r from-blue-50 to-indigo-50 ring-2 ring-blue-200 shadow-md' : 'border-gray-200 bg-white hover:border-gray-300 hover:shadow'"
+                    class="w-full border-2 p-4 text-left tap-target transition-all rounded-xl flex items-center justify-between group">
+                    <div>
+                        <div class="font-bold text-sas-navy group-hover:text-blue-700 transition">{{ svc.name }}</div>
+                        <div class="text-[11px] text-sas-muted mt-0.5">{{ svc.duration_minutes or '?' }} min</div>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-lg font-black text-sas-navy" x-text="vehicleType === 'suv' ? '${{ '%.0f'|format(svc.price_suv) }}' : '${{ '%.0f'|format(svc.price_sedan) }}'"></div>
+                    </div>
+                </button>
+                {% endfor %}
+            </div>
+            <input type="hidden" name="service_id" :value="selectedService">
+        </div>
+
+        <!-- Step 3: Add-Ons -->
+        <div class="card p-5 mb-4">
+            <div class="text-xs text-sas-muted uppercase tracking-wider font-bold mb-3">3. Add-Ons <span class="text-sas-muted/50 normal-case">(optional)</span></div>
+            <div class="space-y-2">
+                {% for svc in services if svc.service_type == 'addon' %}
+                <button type="button"
+                    @click="toggleAddon({{ svc.id }}, '{{ svc.name }}', {{ svc.price_sedan }}, {{ svc.price_suv }})"
+                    :class="addons.includes({{ svc.id }}) ? 'border-blue-500 bg-blue-50 ring-2 ring-blue-200' : 'border-gray-200 bg-white hover:border-gray-300'"
+                    class="w-full border-2 p-3.5 text-left tap-target transition-all rounded-xl flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <div class="w-5 h-5 rounded border-2 flex items-center justify-center transition"
+                            :class="addons.includes({{ svc.id }}) ? 'border-blue-500 bg-blue-500' : 'border-gray-300'">
+                            <svg x-show="addons.includes({{ svc.id }})" class="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
+                        </div>
+                        <span class="font-bold text-sas-navy">{{ svc.name }}</span>
+                    </div>
+                    <span class="text-sm font-bold text-sas-muted" x-text="vehicleType === 'suv' ? '${{ '%.0f'|format(svc.price_suv) }}' : '${{ '%.0f'|format(svc.price_sedan) }}'"></span>
+                </button>
+                {% endfor %}
+            </div>
+            <template x-for="a in addons" :key="a">
+                <input type="hidden" name="addon_ids" :value="a">
+            </template>
+        </div>
+
+        <!-- Step 4: Details -->
+        <div class="card p-5 mb-4">
+            <div class="text-xs text-sas-muted uppercase tracking-wider font-bold mb-3">4. Details</div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                    <label class="text-xs text-sas-muted font-semibold">Additional Requests</label>
+                    <input type="text" name="additional_requests"
+                        class="w-full bg-white/60 border border-gray-200 rounded-xl px-3 py-2.5 text-sas-text mt-1 tap-target"
+                        placeholder="Special requests...">
+                </div>
+                <div>
+                    <label class="text-xs text-sas-muted font-semibold">Member Number</label>
+                    <div class="flex gap-2 mt-1">
+                        <input type="text" x-model="memberNumber" @input.debounce.500ms="lookupMember()"
+                            class="flex-1 bg-white/60 border border-gray-200 rounded-xl px-3 py-2.5 text-sas-text tap-target"
+                            placeholder="SAS-001">
+                        <div x-show="memberFound" class="flex items-center text-green-600 text-xs font-bold shrink-0">
+                            <svg class="w-3.5 h-3.5 mr-0.5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
+                            <span x-text="memberName"></span>
+                        </div>
+                    </div>
+                    <input type="hidden" name="member_id" :value="memberId">
+                </div>
+                <div>
+                    <label class="text-xs text-sas-muted font-semibold">ETA Rush (HH:MM)</label>
+                    <input type="time" name="eta_rush"
+                        class="w-full bg-white/60 border border-gray-200 rounded-xl px-3 py-2.5 text-sas-text mt-1 tap-target">
+                </div>
+                <div>
+                    <label class="text-xs text-sas-muted font-semibold">Plate # (last 3)</label>
+                    <div class="flex gap-2 mt-1">
+                        <input type="text" name="license_plate" x-model="plate" maxlength="7"
+                            @input.debounce.500ms="lookupPlate()"
+                            class="flex-1 bg-white/60 border border-gray-200 rounded-xl px-3 py-2.5 text-sas-text tap-target"
+                            placeholder="e.g. 123">
+                        <div x-show="plateMatch" class="flex items-center text-green-600 text-xs font-bold shrink-0">
+                            <svg class="w-3.5 h-3.5 mr-0.5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
+                            <span x-text="plateMemberName"></span>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <label class="text-xs text-sas-muted font-semibold">Tips ($)</label>
+                    <div class="relative mt-1">
+                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-sas-muted font-bold text-sm">$</span>
+                        <input type="number" step="0.01" name="tips" x-model="tipAmount"
+                            class="w-full bg-white/60 border border-gray-200 rounded-xl pl-7 pr-3 py-2.5 text-sas-text tap-target"
+                            placeholder="0">
+                    </div>
+                </div>
+                <div>
+                    <label class="text-xs text-sas-muted font-semibold">Assign Staff</label>
+                    <select name="staff_id" class="w-full bg-white/60 border border-gray-200 rounded-xl px-3 py-2.5 text-sas-text mt-1 tap-target">
+                        <option value="">Auto-assign</option>
+                        {% for s in staff %}
+                        <option value="{{ s.id }}">{{ s.full_name }} ({{ s.role }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div x-show="!memberFound" class="mt-3">
+                <label class="text-xs text-sas-muted font-semibold">Customer Name</label>
+                <input type="text" name="customer_name"
+                    class="w-full bg-white/60 border border-gray-200 rounded-xl px-3 py-2.5 text-sas-text mt-1 tap-target"
+                    placeholder="Walk-in customer name">
+            </div>
+        </div>
+
+        <!-- Price Summary + Submit (sticky bottom) -->
+        <div x-show="selectedService" class="sticky bottom-20 md:bottom-4 z-30">
+            <div class="card-dark rounded-2xl p-5 flex items-center justify-between">
+                <div>
+                    <div class="text-white/40 text-[10px] uppercase font-bold tracking-wider">Total</div>
+                    <div class="flex items-baseline gap-2">
+                        <span class="text-3xl font-black text-white" x-text="'$' + totalPrice()"></span>
+                        <span x-show="tipAmount > 0" class="text-sm text-emerald-400 font-semibold" x-text="'+ $' + tipAmount + ' tip'"></span>
+                    </div>
+                </div>
+                <button type="submit" :disabled="!selectedService"
+                    class="bg-gradient-to-r from-blue-500 to-indigo-600 text-white px-8 py-4 rounded-xl text-sm font-bold tap-target hover:from-blue-600 hover:to-indigo-700 transition shadow-lg shadow-blue-500/30 disabled:opacity-40">
+                    Create Ticket
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function newTicketApp() {
+    return {
+        selectedService: null,
+        vehicleType: 'sedan',
+        priceSe: 0, priceSu: 0,
+        addons: [], addonPrices: {},
+        plate: '', memberNumber: '',
+        memberFound: false, memberName: '', memberId: '',
+        plateMatch: false, plateMemberName: '',
+        tipAmount: 0,
+
+        selectService(id, name, pSe, pSu) {
+            this.selectedService = id;
+            this.priceSe = pSe; this.priceSu = pSu;
+        },
+        toggleAddon(id, name, pSe, pSu) {
+            const idx = this.addons.indexOf(id);
+            if (idx >= 0) { this.addons.splice(idx, 1); delete this.addonPrices[id]; }
+            else { this.addons.push(id); this.addonPrices[id] = { sedan: pSe, suv: pSu }; }
+        },
+        totalPrice() {
+            let total = this.vehicleType === 'suv' ? this.priceSu : this.priceSe;
+            for (const id of this.addons) {
+                const p = this.addonPrices[id];
+                if (p) total += this.vehicleType === 'suv' ? p.suv : p.sedan;
+            }
+            return total;
+        },
+        async lookupMember() {
+            if (this.memberNumber.length < 2) { this.memberFound = false; return; }
+            try {
+                const r = await fetch('/lookup-member?ref=' + encodeURIComponent(this.memberNumber));
+                const d = await r.json();
+                if (d.found) { this.memberFound = true; this.memberName = d.member.full_name; this.memberId = d.member.id; if (d.member.vehicle_type) this.vehicleType = d.member.vehicle_type; }
+                else { this.memberFound = false; this.memberId = ''; }
+            } catch(e) { this.memberFound = false; }
+        },
+        async lookupPlate() {
+            if (this.plate.length < 3) { this.plateMatch = false; return; }
+            try {
+                const r = await fetch('/lookup-plate?plate=' + encodeURIComponent(this.plate));
+                const d = await r.json();
+                if (d.found) { this.plateMatch = true; this.plateMemberName = d.member.full_name;
+                    if (!this.memberFound) { this.memberId = d.member.id; this.memberFound = true; this.memberName = d.member.full_name; }
+                    if (d.member.vehicle_type) this.vehicleType = d.member.vehicle_type;
+                } else { this.plateMatch = false; }
+            } catch(e) { this.plateMatch = false; }
+        }
+    }
+}
+</script>
+{% endblock %}

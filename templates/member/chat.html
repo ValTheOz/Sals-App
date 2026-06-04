@@ -1,0 +1,54 @@
+{% extends "member/base.html" %}
+{% block title %}Chat — SAL'S{% endblock %}
+
+{% block content %}
+<a href="/m/" class="text-sas-muted text-xs font-medium">&larr; Back</a>
+<h1 class="text-xl font-black text-sas-navy mt-2 mb-4">Messages</h1>
+
+<div class="flex flex-col" style="min-height: calc(100vh - 220px);">
+    <!-- Messages -->
+    <div class="flex-1 space-y-3 mb-4 overflow-y-auto" id="chat-messages">
+        {% if messages %}
+        {% for m in messages %}
+        <div class="flex {% if m.sender == 'member' %}justify-end{% else %}justify-start{% endif %}">
+            <div class="max-w-[80%] {% if m.sender == 'member' %}bg-sas-navy text-white{% else %}bg-gray-100 text-sas-navy{% endif %} rounded-2xl px-4 py-2.5 {% if m.sender == 'member' %}rounded-br-md{% else %}rounded-bl-md{% endif %}">
+                {% if m.sender == 'staff' and m.staff_name %}
+                <div class="text-[10px] {% if m.sender == 'member' %}text-white/50{% else %}text-sas-muted{% endif %} font-bold mb-0.5">{{ m.staff_name }}</div>
+                {% endif %}
+                <div class="text-sm">{{ m.message }}</div>
+                <div class="text-[10px] {% if m.sender == 'member' %}text-white/40{% else %}text-sas-muted{% endif %} mt-1 text-right">
+                    {{ m.created_at.strftime('%b %d, %I:%M %p') if m.created_at else '' }}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <div class="text-center py-10">
+            <div class="text-3xl mb-2 opacity-40">&#x1F4AC;</div>
+            <div class="text-sas-muted text-sm">No messages yet. Say hi!</div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Input -->
+    <form method="POST" action="/m/chat" class="sticky bottom-20 z-30">
+        <div class="flex gap-2">
+            <input type="text" name="message" required autocomplete="off"
+                class="flex-1 bg-white border border-gray-200 rounded-xl px-4 py-3 tap-target shadow-sm"
+                placeholder="Type a message...">
+            <button type="submit" class="bg-sas-navy text-white rounded-xl px-5 py-3 font-bold text-sm shadow-sm active:scale-95 transition">
+                Send
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const el = document.getElementById('chat-messages');
+    if (el) el.scrollTop = el.scrollHeight;
+});
+</script>
+{% endblock %}

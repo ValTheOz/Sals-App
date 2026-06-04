@@ -1,0 +1,103 @@
+{% extends "member/base.html" %}
+{% block title %}Home — SAL'S{% endblock %}
+
+{% block content %}
+<div class="mb-5">
+    <h1 class="text-xl font-black text-sas-navy">Hi, {{ member.full_name.split()[0] }}</h1>
+    <p class="text-sas-muted text-sm">{{ member.member_ref }} &middot; {{ member.membership_tier|title }} Member</p>
+</div>
+
+<!-- Active Ticket -->
+{% if active %}
+<a href="/m/status/{{ active.ticket_ref }}" class="block mb-4">
+    <div class="card-dark p-4 glow-blue" style="box-shadow: 0 0 20px rgba(59,130,246,0.15), 0 4px 16px rgba(0,0,0,0.2);">
+        <div class="flex items-center justify-between mb-2">
+            <span class="text-white/50 text-xs font-bold uppercase tracking-wider">Active Service</span>
+            <div class="status-{{ active.status }} px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase">
+                {{ active.status|replace('_', ' ') }}
+            </div>
+        </div>
+        <div class="text-white font-bold">{{ active.service_name }}</div>
+        <div class="text-white/50 text-xs mt-1">{{ active.ticket_ref }} &middot; ~{{ active.duration_minutes }} min</div>
+        <div class="mt-3 bg-white/10 rounded-full h-2 overflow-hidden">
+            <div class="h-full rounded-full transition-all duration-1000
+                {% if active.status == 'queued' %}bg-amber-400 w-1/4
+                {% elif active.status == 'in_progress' %}bg-blue-400 w-2/3 animate-pulse
+                {% else %}bg-emerald-400 w-full{% endif %}"></div>
+        </div>
+        <div class="text-right text-white/40 text-[11px] mt-1 font-medium">Tap for details</div>
+    </div>
+</a>
+{% endif %}
+
+<!-- Quick Actions -->
+<div class="grid grid-cols-2 gap-3 mb-5">
+    <a href="/m/book?mode=club" class="card p-4 text-center hover:shadow-lg transition group">
+        <div class="text-3xl mb-2">&#x1F3E2;</div>
+        <div class="font-bold text-sas-navy text-sm group-hover:text-sas-steel transition">At the Club</div>
+        <div class="text-[11px] text-sas-muted mt-0.5">Drop off your car</div>
+    </a>
+    <a href="/m/book?mode=mobile" class="card p-4 text-center hover:shadow-lg transition group">
+        <div class="text-3xl mb-2">&#x1F697;</div>
+        <div class="font-bold text-sas-navy text-sm group-hover:text-sas-steel transition">Mobile Service</div>
+        <div class="text-[11px] text-sas-muted mt-0.5">We come to you</div>
+    </a>
+</div>
+
+<!-- Promotions -->
+{% if promos %}
+{% for p in promos %}
+<div class="card p-4 mb-3 border-l-4 border-sas-gold">
+    <div class="flex items-start gap-3">
+        <div class="text-2xl shrink-0">&#x2B50;</div>
+        <div>
+            <div class="font-bold text-sas-navy text-sm">{{ p.title }}</div>
+            <div class="text-xs text-sas-muted mt-0.5">{{ p.description }}</div>
+            {% if p.discount_code %}
+            <div class="inline-block bg-sas-goldLight text-sas-navy text-xs font-bold px-2 py-0.5 rounded mt-1.5">{{ p.discount_code }}</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endif %}
+
+<!-- Recent Activity -->
+{% if recent %}
+<div class="mt-5">
+    <div class="flex items-center justify-between mb-3">
+        <h2 class="text-sm font-bold text-sas-navy uppercase tracking-wider">Recent Services</h2>
+        <a href="/m/history" class="text-xs text-sas-steel font-semibold">View All</a>
+    </div>
+    <div class="space-y-2">
+        {% for t in recent %}
+        <div class="card p-3.5">
+            <div class="flex items-center justify-between">
+                <div>
+                    <div class="text-sm font-bold text-sas-navy">{{ t.service_name }}</div>
+                    <div class="text-[11px] text-sas-muted">{{ t.completed_at.strftime('%b %d, %Y') if t.completed_at else '' }}</div>
+                </div>
+                <div class="text-base font-extrabold text-sas-navy">${{ "%.0f"|format(t.service_price) }}</div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<!-- Vehicle Info -->
+{% if member.vehicle_make %}
+<div class="card p-4 mt-5">
+    <div class="text-xs text-sas-muted uppercase tracking-wider font-bold mb-2">Your Vehicle</div>
+    <div class="flex items-center gap-3">
+        <div class="text-2xl">{% if member.vehicle_type == 'suv' %}&#x1F699;{% else %}&#x1F697;{% endif %}</div>
+        <div>
+            <div class="font-bold text-sas-navy text-sm">{{ member.vehicle_year or '' }} {{ member.vehicle_color or '' }} {{ member.vehicle_make }} {{ member.vehicle_model }}</div>
+            {% if member.license_plate %}
+            <div class="text-xs text-sas-muted">{{ member.license_plate }}</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,106 @@
+{% extends "member/base.html" %}
+{% block title %}Profile — SAL'S{% endblock %}
+
+{% block content %}
+<div class="flex items-center justify-between mb-5">
+    <h1 class="text-xl font-black text-sas-navy">Profile</h1>
+    <a href="/m/logout" class="text-xs text-red-400 font-semibold hover:text-red-600">Sign Out</a>
+</div>
+
+<!-- Member Card -->
+<div class="card-dark p-5 mb-5">
+    <div class="flex items-center gap-4">
+        <div class="w-14 h-14 rounded-full bg-gradient-to-br from-sas-gold to-amber-600 flex items-center justify-center text-xl font-black text-white shadow-lg">
+            {{ member.full_name[0] }}
+        </div>
+        <div>
+            <div class="text-white text-lg font-bold">{{ member.full_name }}</div>
+            <div class="text-white/50 text-sm">{{ member.member_ref }} &middot; {{ member.membership_tier|title }}</div>
+        </div>
+    </div>
+</div>
+
+{% if saved %}
+<div class="bg-emerald-50 text-emerald-700 text-sm font-semibold rounded-xl px-4 py-3 mb-4 border border-emerald-200"
+     x-data="{show:true}" x-show="show" x-init="setTimeout(()=>show=false, 3000)" x-transition>
+    {% if request.args.get('saved') == 'pin' %}PIN updated!{% else %}Profile saved!{% endif %}
+</div>
+{% endif %}
+
+{% if request.args.get('error') == 'wrong_pin' %}
+<div class="bg-red-50 text-red-700 text-sm font-semibold rounded-xl px-4 py-3 mb-4 border border-red-200">Current PIN is incorrect</div>
+{% endif %}
+
+<form method="POST" action="/m/profile">
+    <div class="card p-4 mb-4">
+        <div class="text-xs text-sas-muted uppercase tracking-wider font-bold mb-3">Contact</div>
+        <div class="space-y-3">
+            <div>
+                <label class="text-xs text-sas-muted font-semibold">Phone</label>
+                <input type="tel" name="phone" value="{{ member.phone or '' }}"
+                    class="w-full bg-white/60 border border-gray-200 rounded-xl px-4 py-3 mt-1 tap-target">
+            </div>
+            <div>
+                <label class="text-xs text-sas-muted font-semibold">Email</label>
+                <input type="email" name="email" value="{{ member.email or '' }}"
+                    class="w-full bg-white/60 border border-gray-200 rounded-xl px-4 py-3 mt-1 tap-target"
+                    placeholder="your@email.com">
+            </div>
+            <div>
+                <label class="text-xs text-sas-muted font-semibold">Address (for mobile service)</label>
+                <input type="text" name="address" value="{{ member.address or '' }}"
+                    class="w-full bg-white/60 border border-gray-200 rounded-xl px-4 py-3 mt-1 tap-target"
+                    placeholder="123 Main St, Los Angeles, CA">
+            </div>
+        </div>
+    </div>
+
+    <div class="card p-4 mb-4">
+        <div class="text-xs text-sas-muted uppercase tracking-wider font-bold mb-3">Vehicle</div>
+        <div class="grid grid-cols-2 gap-3">
+            <div>
+                <label class="text-xs text-sas-muted font-semibold">Make</label>
+                <input type="text" name="vehicle_make" value="{{ member.vehicle_make or '' }}"
+                    class="w-full bg-white/60 border border-gray-200 rounded-xl px-3 py-3 mt-1 tap-target" placeholder="BMW">
+            </div>
+            <div>
+                <label class="text-xs text-sas-muted font-semibold">Model</label>
+                <input type="text" name="vehicle_model" value="{{ member.vehicle_model or '' }}"
+                    class="w-full bg-white/60 border border-gray-200 rounded-xl px-3 py-3 mt-1 tap-target" placeholder="X5">
+            </div>
+            <div>
+                <label class="text-xs text-sas-muted font-semibold">Year</label>
+                <input type="number" name="vehicle_year" value="{{ member.vehicle_year or '' }}"
+                    class="w-full bg-white/60 border border-gray-200 rounded-xl px-3 py-3 mt-1 tap-target" placeholder="2024">
+            </div>
+            <div>
+                <label class="text-xs text-sas-muted font-semibold">Color</label>
+                <input type="text" name="vehicle_color" value="{{ member.vehicle_color or '' }}"
+                    class="w-full bg-white/60 border border-gray-200 rounded-xl px-3 py-3 mt-1 tap-target" placeholder="Black">
+            </div>
+            <div class="col-span-2">
+                <label class="text-xs text-sas-muted font-semibold">License Plate</label>
+                <input type="text" name="license_plate" value="{{ member.license_plate or '' }}"
+                    class="w-full bg-white/60 border border-gray-200 rounded-xl px-3 py-3 mt-1 tap-target" placeholder="8ABC123">
+            </div>
+        </div>
+    </div>
+
+    <button type="submit" class="btn-primary tap-target mb-4">Save Changes</button>
+</form>
+
+<!-- Change PIN -->
+<div class="card p-4" x-data="{ open: false }">
+    <button @click="open = !open" class="w-full flex items-center justify-between tap-target">
+        <span class="text-xs text-sas-muted uppercase tracking-wider font-bold">Change PIN</span>
+        <svg class="w-4 h-4 text-sas-muted transition-transform" :class="open && 'rotate-180'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+    </button>
+    <form x-show="open" x-collapse method="POST" action="/m/profile/pin" class="mt-3 space-y-3">
+        <input type="password" name="current_pin" inputmode="numeric" placeholder="Current PIN"
+            class="w-full bg-white/60 border border-gray-200 rounded-xl px-4 py-3 tap-target" required>
+        <input type="password" name="new_pin" inputmode="numeric" placeholder="New PIN (min 4 digits)"
+            class="w-full bg-white/60 border border-gray-200 rounded-xl px-4 py-3 tap-target" required minlength="4">
+        <button type="submit" class="btn-outline tap-target text-sm">Update PIN</button>
+    </form>
+</div>
+{% endblock %}

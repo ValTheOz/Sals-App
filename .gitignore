@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Env / secrets
+.env
+.env.*
+*.local
+
+# Agent / session artifacts (never deploy these)
+.continue-here.md
+.playwright-mcp/
+*.log
+sas-*.png
+sals-*.png
+mempalace.yaml
+entities.json
+
+# Uploads (runtime user content)
+static/uploads/*
+!static/uploads/.gitkeep
+
+# OS
+.DS_Store

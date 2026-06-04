@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+{% block title %}Members — SAL'S Detailed Shine{% endblock %}
+
+{% block content %}
+<div x-data="{
+    showAdd: false,
+    expanded: null,
+    memberData: {},
+    loading: false,
+    async toggle(id) {
+        if (this.expanded === id) { this.expanded = null; return; }
+        if (!this.memberData[id]) {
+            this.loading = true;
+            try {
+                const res = await fetch('/members/api/' + id);
+                this.memberData[id] = await res.json();
+            } catch(e) { console.error(e); }
+            this.loading = false;
+        }
+        this.expanded = id;
+    }
+}">
+    <div class="flex items-center justify-between mb-5">
+        <h1 class="text-xl font-bold text-sas-navy">Members</h1>
+        <button @click="showAdd = !showAdd" class="btn-primary text-sm tap-target">
+            <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+            Add Member
+        </button>
+    </div>
+
+    <!-- Search Bar -->
+    <form method="GET" action="/members" class="mb-5">
+        <div class="card p-1 flex items-center glow-blue">
+            <svg class="w-5 h-5 text-sas-muted ml-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            <input type="text" name="q" value="{{ search }}"
+                class="w-full bg-transparent border-none px-3 py-2.5 text-sas-text tap-target focus:ring-0 focus:outline-none focus:shadow-none focus:border-none"
+                placeholder="Search by name, plate, or phone..."
+                style="box-shadow: none !important;">
+            {% if search %}
+            <a href="/members" class="text-xs text-sas-muted hover:text-red-500 mr-3 font-medium shrink-0">Clear</a>
+            {% endif %}
+        </div>
+    </form>
+
+    <!-- Add Member Form -->
+    <div x-show="showAdd" x-collapse class="card p-5 mb-5 glow-blue">
+        <div class="flex items-center justify-between mb-4">
+            <h2 class="text-sm font-bold text-sas-navy uppercase tracking-wider">New Member</h2>
+            <button @click="showAdd = false" class="text-sas-muted hover:text-sas-navy">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+        <form method="POST" action="/members/add" class="space-y-4">
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="text-xs text-sas-muted uppercase font-semibold tracking-wide">Full Name *</label>
+                    <input type="text" name="full_name" required class="w-full bg-sas-bg border border-sas-border rounded-xl px-3 py-2.5 text-sas-text mt-1 tap-target">
+                </div>
+                <div>
+                    <label class="text-xs text-sas-muted uppercase font-semibold tracking-wide">Phone</label>
+                    <input type="text" name="phone" class="w-full bg-sas-bg border border-sas-border rounded-xl px-3 py-2.5 text-sas-text mt-1 tap-target">
+                </div>
+                <div>
+                    <label class="text-xs text-sas-muted uppercase font-semibold tracking-wide">Email</label>
+                    <input type="email" name="email" class="w-full bg-sas-bg border border-sas-border rounded-xl px-3 py-2.5 text-sas-text mt-1 tap-target">
+                </div>
+                <div>
+                    <label class="text-xs text-sas-muted uppercase font-semibold tracking-wide">Tier</label>
+                    <select name="membership_tier" class="w-full bg-sas-bg border border-sas-border rounded-xl px-3 py-2.5 text-sas-text mt-1 tap-target">
+                        <option value="standard">Standard</option>
+                        <option value="premium">Premium</option>
+                        <option value="vip">VIP</option>
+                    </select>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                <div>
+                    <label class="text-xs text-sas-muted uppercase font-semibold tracking-wide">Vehicle</label>
+                    <select name="vehicle_type" class="w-full bg-sas-bg border border-sas-border rounded-xl px-3 py-2.5 text-sas-text mt-1 tap-target">
+                        <option value="sedan">Sedan</option>
+                        <option value="suv">SUV & Van</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-xs text-sas-muted uppercase font-semibold tracking-wide">Make</label>
+                    <input type="text" name="vehicle_make" class="w-full bg-sas-bg border border-sas-border rounded-xl px-3 py-2.5 text-sas-text mt-1 tap-target" placeholder="BMW">
+                </div>
+                <div>
+                    <label class="text-xs text-sas-muted uppercase font-semibold tracking-wide">Model</label>
+                    <input type="text" name="vehicle_model" class="w-full bg-sas-bg border border-sas-border rounded-xl px-3 py-2.5 text-sas-text mt-1 tap-target" placeholder="X5">
+                </div>
+                <div>
+                    <label class="text-xs text-sas-muted uppercase font-semibold tracking-wide">Plate</label>
+                    <input type="text" name="license_plate" class="w-full bg-sas-bg border border-sas-border rounded-xl px-3 py-2.5 text-sas-text mt-1 tap-target" placeholder="7ABC123">
+                </div>
+            </div>
+            <button type="submit" class="btn-primary w-full tap-target">Add Member</button>
+        </form>
+    </div>
+
+    <!-- Member Count -->
+    {% if members %}
+    <div class="text-sm text-sas-muted font-medium mb-3">{{ members|length }} member{{ 's' if members|length != 1 }}{% if search %} matching "{{ search }}"{% endif %}</div>
+    {% endif %}
+
+    <!-- Member List -->
+    <div class="space-y-2">
+        {% for m in members %}
+        <div class="card overflow-hidden">
+            <!-- Clickable header -->
+            <div class="p-4 cursor-pointer hover:bg-gray-50/50 transition-all" @click="toggle({{ m.id }})">
+                <div class="flex items-center gap-3">
+                    <!-- Avatar -->
+                    <div class="w-11 h-11 rounded-full flex items-center justify-center text-sm font-bold shrink-0 shadow-sm
+                        {% if m.membership_tier == 'vip' %}bg-gradient-to-br from-amber-200 to-amber-400 text-amber-800
+                        {% elif m.membership_tier == 'premium' %}bg-gradient-to-br from-purple-200 to-purple-400 text-purple-800
+                        {% else %}bg-gradient-to-br from-gray-200 to-gray-300 text-gray-600{% endif %}">
+                        {{ m.full_name[0] }}
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-2">
+                            <span class="text-sm font-bold text-sas-navy">{{ m.full_name }}</span>
+                            <span class="text-[10px] uppercase px-2 py-0.5 rounded-full font-bold tracking-wide
+                                {% if m.membership_tier == 'vip' %}bg-gradient-to-r from-amber-100 to-amber-200 text-amber-700 shadow-sm
+                                {% elif m.membership_tier == 'premium' %}bg-gradient-to-r from-purple-100 to-purple-200 text-purple-700 shadow-sm
+                                {% else %}bg-gray-100 text-gray-500{% endif %}">
+                                {{ m.membership_tier }}
+                            </span>
+                        </div>
+                        <div class="text-xs text-sas-muted mt-0.5 flex flex-wrap gap-x-1.5">
+                            <span>{{ m.member_ref }}</span>
+                            {% if m.license_plate %}<span>&middot; {{ m.license_plate }}</span>{% endif %}
+                            {% if m.vehicle_make %}<span>&middot; {{ m.vehicle_make }} {{ m.vehicle_model or '' }}</span>{% endif %}
+                        </div>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <div class="text-sm font-extrabold text-sas-navy">{{ m.visit_count or 0 }}</div>
+                        <div class="text-[10px] text-sas-muted font-medium uppercase tracking-wide">visits</div>
+                    </div>
+                    <svg class="w-4 h-4 text-sas-muted shrink-0 transition-transform duration-200"
+                        :class="expanded === {{ m.id }} && 'rotate-180'"
+                        fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- Expanded inline details (AJAX loaded) -->
+            <div x-show="expanded === {{ m.id }}" x-collapse class="border-t border-gray-100 bg-gray-50/50">
+                <!-- Loading state -->
+                <template x-if="loading && expanded === {{ m.id }}">
+                    <div class="p-4 text-center text-sas-muted text-sm">Loading...</div>
+                </template>
+
+                <!-- Data loaded -->
+                <template x-if="memberData[{{ m.id }}] && expanded === {{ m.id }}">
+                    <div class="p-4">
+                        <div class="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
+                            <div>
+                                <span class="text-xs text-sas-muted uppercase font-semibold">Phone</span>
+                                <div class="font-semibold text-sas-navy" x-text="memberData[{{ m.id }}].phone || '---'"></div>
+                            </div>
+                            <div>
+                                <span class="text-xs text-sas-muted uppercase font-semibold">Email</span>
+                                <div class="font-semibold text-sas-navy truncate" x-text="memberData[{{ m.id }}].email || '---'"></div>
+                            </div>
+                            <div>
+                                <span class="text-xs text-sas-muted uppercase font-semibold">Vehicle</span>
+                                <div class="font-semibold text-sas-navy" x-text="memberData[{{ m.id }}].vehicle_display || '---'"></div>
+                            </div>
+                            <div>
+                                <span class="text-xs text-sas-muted uppercase font-semibold">Plate</span>
+                                <div class="font-bold text-sas-navy tracking-wide" x-text="memberData[{{ m.id }}].license_plate || '---'"></div>
+                            </div>
+                            <div>
+                                <span class="text-xs text-sas-muted uppercase font-semibold">Total Visits</span>
+                                <div class="font-extrabold text-sas-navy" x-text="memberData[{{ m.id }}].stats.visits"></div>
+                            </div>
+                            <div>
+                                <span class="text-xs text-sas-muted uppercase font-semibold">Total Spent</span>
+                                <div class="font-extrabold text-emerald-600" x-text="'$' + memberData[{{ m.id }}].stats.total_spent"></div>
+                            </div>
+                            <div>
+                                <span class="text-xs text-sas-muted uppercase font-semibold">Last Visit</span>
+                                <div class="font-semibold text-sas-navy" x-text="memberData[{{ m.id }}].stats.last_visit || 'Never'"></div>
+                            </div>
+                            <div>
+                                <span class="text-xs text-sas-muted uppercase font-semibold">Member Since</span>
+                                <div class="font-semibold text-sas-navy" x-text="memberData[{{ m.id }}].joined_at || '---'"></div>
+                            </div>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-gray-200/60">
+                            <a :href="'/members/' + {{ m.id }}"
+                                class="btn-glass text-sm py-2.5 px-4 inline-flex items-center gap-2 tap-target">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                                Full Profile
+                            </a>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </div>
+        {% endfor %}
+
+        {% if not members %}
+        <div class="card p-10 text-center">
+            <div class="text-3xl mb-3 opacity-30">
+                <svg class="w-12 h-12 mx-auto text-sas-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            </div>
+            <div class="text-sas-muted font-medium">
+                {% if search %}No members found for "{{ search }}".{% else %}No members yet. Add your first member above.{% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

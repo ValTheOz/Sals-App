@@ -1,0 +1,122 @@
+{% extends "member/base.html" %}
+{% block title %}Status — SAL'S{% endblock %}
+
+{% block content %}
+<a href="/m/" class="text-sas-muted text-xs font-medium">&larr; Back</a>
+<h1 class="text-xl font-black text-sas-navy mt-2 mb-5">Service Status</h1>
+
+{% if ticket %}
+<div x-data="statusTracker()" x-init="startPolling('{{ ticket.ticket_ref }}')">
+    <!-- Ticket Card -->
+    <div class="card-dark p-5 mb-5">
+        <div class="flex items-center justify-between mb-1">
+            <span class="text-white/50 text-xs font-bold">{{ ticket.ticket_ref }}</span>
+            <div class="status-{{ ticket.status }} px-3 py-1 rounded-full text-xs font-bold uppercase" x-text="statusLabel">
+                {{ ticket.status|replace('_', ' ') }}
+            </div>
+        </div>
+        <div class="text-white text-lg font-bold mt-2">{{ ticket.service_name }}</div>
+        {% if ticket.staff_name %}
+        <div class="text-white/50 text-sm mt-1">Detailer: <span class="text-white/70 font-semibold">{{ ticket.staff_name }}</span></div>
+        {% endif %}
+    </div>
+
+    <!-- Progress Steps -->
+    <div class="card p-5 mb-5">
+        <div class="text-xs text-sas-muted uppercase tracking-wider font-bold mb-4">Progress</div>
+        <div class="relative">
+            {% set steps = [('queued', 'Received', 'Your ticket is in the queue'), ('in_progress', 'In Progress', 'Your car is being serviced'), ('done', 'Complete', 'Your car is ready!')] %}
+            {% for key, label, desc in steps %}
+            {% set step_num = loop.index %}
+            {% set is_active = (ticket.status == key) %}
+            {% set is_done = (key == 'queued' and ticket.status in ['in_progress', 'done']) or (key == 'in_progress' and ticket.status == 'done') or (key == 'done' and ticket.status == 'done') %}
+            <div class="flex items-start gap-4 {% if not loop.last %}mb-6{% endif %}">
+                <div class="relative flex flex-col items-center">
+                    <div class="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold transition-all
+                        {% if is_done %}bg-emerald-500 text-white shadow-lg shadow-emerald-500/30
+                        {% elif is_active %}bg-blue-500 text-white shadow-lg shadow-blue-500/30 animate-pulse
+                        {% else %}bg-gray-200 text-gray-400{% endif %}">
+                        {% if is_done %}
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
+                        {% else %}{{ step_num }}{% endif %}
+                    </div>
+                    {% if not loop.last %}
+                    <div class="w-0.5 h-6 mt-1 {% if is_done %}bg-emerald-400{% else %}bg-gray-200{% endif %}"></div>
+                    {% endif %}
+                </div>
+                <div class="pt-2">
+                    <div class="font-bold text-sas-navy text-sm">{{ label }}</div>
+                    <div class="text-xs text-sas-muted mt-0.5">{{ desc }}</div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Details -->
+    <div class="card p-4">
+        <div class="text-xs text-sas-muted uppercase tracking-wider font-bold mb-3">Details</div>
+        <div class="grid grid-cols-2 gap-3 text-sm">
+            <div>
+                <div class="text-[11px] text-sas-muted font-semibold">Service</div>
+                <div class="font-bold text-sas-navy">{{ ticket.service_name }}</div>
+            </div>
+            <div>
+                <div class="text-[11px] text-sas-muted font-semibold">Price</div>
+                <div class="font-bold text-sas-navy">${{ "%.0f"|format(ticket.service_price) }}</div>
+            </div>
+            <div>
+                <div class="text-[11px] text-sas-muted font-semibold">Est. Duration</div>
+                <div class="font-bold text-sas-navy">{{ ticket.duration_minutes or '?' }} min</div>
+            </div>
+            <div>
+                <div class="text-[11px] text-sas-muted font-semibold">Queued At</div>
+                <div class="font-bold text-sas-navy">{{ ticket.queued_at.strftime('%I:%M %p') if ticket.queued_at else 'N/A' }}</div>
+            </div>
+            {% if ticket.notes %}
+            <div class="col-span-2">
+                <div class="text-[11px] text-sas-muted font-semibold">Notes</div>
+                <div class="text-sas-navy text-xs mt-0.5">{{ ticket.notes }}</div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% else %}
+<div class="card p-10 text-center">
+    <div class="text-4xl mb-3 opacity-40">&#x2728;</div>
+    <div class="text-sas-muted font-medium mb-4">No active service right now</div>
+    <a href="/m/book" class="btn-primary inline-block px-8">Book a Wash</a>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+function statusTracker() {
+    return {
+        statusLabel: '{{ ticket.status|replace("_", " ")|title if ticket else "" }}',
+        polling: null,
+        startPolling(ref) {
+            this.polling = setInterval(async () => {
+                try {
+                    const r = await fetch('/m/api/status/' + ref);
+                    const d = await r.json();
+                    if (d.status) {
+                        const prev = this.statusLabel;
+                        this.statusLabel = d.status.replace('_', ' ').replace(/\b\w/g, c => c.toUpperCase());
+                        if (d.status === 'done' && prev !== 'Done') {
+                            clearInterval(this.polling);
+                            location.reload();
+                        } else if (d.status !== '{{ ticket.status if ticket else "" }}') {
+                            location.reload();
+                        }
+                    }
+                } catch(e) {}
+            }, 30000);
+        }
+    }
+}
+</script>
+{% endblock %}

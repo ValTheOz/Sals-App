@@ -1,0 +1,40 @@
+{% extends "member/base.html" %}
+{% block title %}Login — SAL'S Detailed Shine{% endblock %}
+
+{% block content %}
+<div class="min-h-[70vh] flex flex-col items-center justify-center">
+    <div class="text-center mb-8">
+        <img src="/static/logo.png" alt="SAL'S" class="h-20 w-auto mx-auto mb-4 rounded-2xl shadow-lg" onerror="this.style.display='none'">
+        <h1 class="text-2xl font-black text-sas-navy">Welcome Back</h1>
+        <p class="text-sas-muted text-sm mt-1">Brentwood Country Club Members</p>
+    </div>
+
+    <div class="card p-6 w-full max-w-sm">
+        {% if error %}
+        <div class="bg-red-50 text-red-700 text-sm font-semibold rounded-xl px-4 py-3 mb-4 border border-red-200">
+            {{ error }}
+        </div>
+        {% endif %}
+
+        <form method="POST" action="/m/login">
+            <div class="mb-4">
+                <label class="text-xs text-sas-muted uppercase tracking-wider font-bold block mb-1.5">Phone Number</label>
+                <input type="tel" name="phone" required autocomplete="tel"
+                    class="w-full bg-white/60 border border-gray-200 rounded-xl px-4 py-3 text-sas-text tap-target"
+                    placeholder="310-555-0101">
+            </div>
+            <div class="mb-6">
+                <label class="text-xs text-sas-muted uppercase tracking-wider font-bold block mb-1.5">PIN</label>
+                <input type="password" name="pin" required inputmode="numeric" pattern="[0-9]*" maxlength="10"
+                    class="w-full bg-white/60 border border-gray-200 rounded-xl px-4 py-3 text-sas-text tap-target text-center text-2xl tracking-[0.3em]"
+                    placeholder="------">
+            </div>
+            <button type="submit" class="btn-primary tap-target text-base">Sign In</button>
+        </form>
+
+        <p class="text-center text-xs text-sas-muted mt-5">
+            Don't have a PIN? Ask at the front desk.
+        </p>
+    </div>
+</div>
+{% endblock %}

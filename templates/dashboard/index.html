@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard — SAL'S Detailed Shine</title>
+    <script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/collapse@3.x.x/dist/cdn.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        html, body { height: 100%; background: #0a0f1a; }
+        .oz-dash { font-family: 'SF Mono', Monaco, Menlo, 'Courier New', monospace; font-size: 11px; color: #e2e8f0; }
+        .oz-dash * { font-family: inherit; }
+        .oz-card { background: #111827; border-radius: 10px; border: 1px solid #1e293b; overflow: hidden; }
+        .oz-card-h { padding: 10px 14px; border-bottom: 1px solid #1e293b; display: flex; align-items: center; justify-content: space-between; }
+        .oz-card-b { padding: 8px 14px 12px; overflow: auto; font-size: 11px; }
+        .oz-stat { background: #0a0a14; padding: 10px 12px; text-align: center; border-radius: 6px; }
+        .oz-stat .val { font-size: 20px; font-weight: 800; font-family: inherit; line-height: 1.2; }
+        .oz-stat .lbl { font-size: 8px; color: #475569; text-transform: uppercase; letter-spacing: 1px; margin-top: 3px; }
+        .oz-stat .sub { font-size: 8px; color: #334155; margin-top: 1px; }
+        .oz-badge { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 9px; font-weight: 600; }
+        .oz-th { padding: 4px 6px; font-size: 9px; color: #475569; font-weight: 600; text-align: left; border-bottom: 1px solid #1e293b; text-transform: uppercase; letter-spacing: 0.5px; }
+        .oz-td { padding: 5px 6px; font-size: 11px; border-bottom: 1px solid #0f172a; }
+        .oz-tr:hover { background: #1e293b33; cursor: pointer; }
+        .oz-tr:nth-child(even) { background: #ffffff04; }
+        .oz-sel { background: #0f172a; color: #e2e8f0; border: 1px solid #1e293b; border-radius: 3px; font-size: 10px; padding: 2px 6px; cursor: pointer; font-family: inherit; }
+        .oz-btn { padding: 3px 10px; font-size: 9px; border: 1px solid #334155; border-radius: 4px; background: #111827; color: #94a3b8; cursor: pointer; font-weight: 600; font-family: inherit; transition: all 0.15s; text-decoration: none; }
+        .oz-btn:hover { background: #1e293b; color: #e2e8f0; }
+        .oz-pill-active { background: #3b82f622; color: #60a5fa; border: 1px solid #3b82f644; }
+        .oz-pill { background: transparent; color: #64748b; border: 1px solid #1e293b; cursor: pointer; padding: 3px 10px; border-radius: 4px; font-size: 10px; font-weight: 600; transition: all 0.15s; }
+        .oz-pill:hover { color: #94a3b8; border-color: #334155; }
+        .oz-expand { background: #0c1a2e; border-top: 1px solid #1e293b; }
+        .oz-dot { width: 5px; height: 5px; border-radius: 50%; display: inline-block; }
+        .oz-bar { height: 6px; background: #1e293b; border-radius: 3px; overflow: hidden; }
+        .oz-bar-fill { height: 100%; border-radius: 3px; transition: width 0.5s ease; }
+        a { color: inherit; }
+    </style>
+</head>
+<body>
+<div class="oz-dash" x-data="dashboardApp()" x-init="init()" style="background: #0a0f1a; padding: 16px 20px; min-height: 100vh;">
+
+<!-- HEADER -->
+<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
+    <div style="display: flex; align-items: center; gap: 8px;">
+        <span style="font-size: 14px; font-weight: 800; color: #e2e8f0;">SAL'S</span>
+        <span style="font-size: 9px; color: #475569; letter-spacing: 2px;">DETAILED SHINE</span>
+        <span class="oz-dot" style="background: #22c55e; box-shadow: 0 0 4px #22c55e; margin-left: 6px;"></span>
+        <span style="font-size: 9px; color: #22c55e; font-weight: 600;">LIVE</span>
+    </div>
+    <span style="font-size: 9px; color: #475569;">{{ now().strftime('%a, %b %d') }}</span>
+</div>
+
+<!-- NAV -->
+<div style="display: flex; gap: 4px; margin-bottom: 14px; padding: 6px 8px; background: #111827; border-radius: 8px; border: 1px solid #1e293b;">
+    <a href="/" class="oz-btn" style="display: flex; align-items: center; gap: 4px;">
+        <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+        Queue
+    </a>
+    <a href="/history" class="oz-btn" style="display: flex; align-items: center; gap: 4px;">
+        <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        History
+    </a>
+    <a href="/members" class="oz-btn" style="display: flex; align-items: center; gap: 4px;">
+        <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        Members
+    </a>
+    <a href="/staff" class="oz-btn" style="display: flex; align-items: center; gap: 4px;">
+        <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+        Staff
+    </a>
+    <a href="/dashboard" class="oz-btn" style="display: flex; align-items: center; gap: 4px; background: #3b82f622; color: #60a5fa; border-color: #3b82f644;">
+        <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+        Dashboard
+    </a>
+</div>
+
+<!-- TODAY OPS STRIP — 6 stat boxes -->
+<div style="display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; margin-bottom: 10px;">
+    <div class="oz-stat">
+        <div class="val" style="color: #22c55e;">{{ stats.today_revenue|money }}</div>
+        <div class="lbl">Revenue</div>
+        <div class="sub">today</div>
+    </div>
+    <div class="oz-stat">
+        <div class="val" style="color: #60a5fa;">{{ stats.today_total or 0 }}</div>
+        <div class="lbl">Tickets</div>
+        <div class="sub">{{ stats.today_queued or 0 }} queued</div>
+    </div>
+    <div class="oz-stat">
+        <div class="val" style="color: #34d399;">{{ stats.today_completed or 0 }}</div>
+        <div class="lbl">Done</div>
+        <div class="sub">today</div>
+    </div>
+    <div class="oz-stat">
+        <div class="val" style="color: #c084fc;">{{ stats.today_tips|money }}</div>
+        <div class="lbl">Tips</div>
+        <div class="sub">today</div>
+    </div>
+    <div class="oz-stat">
+        <div class="val" style="color: #f59e0b;">{{ stats.today_avg_ticket|money }}</div>
+        <div class="lbl">Avg Ticket</div>
+        <div class="sub">today</div>
+    </div>
+    <div class="oz-stat">
+        <div class="val" style="color: #94a3b8;">{{ members.total or 0 }}</div>
+        <div class="lbl">Members</div>
+        <div class="sub">active</div>
+    </div>
+</div>
+
+<!-- FINANCIAL STRIP — 7 stat boxes -->
+<div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin-bottom: 14px;">
+    <div class="oz-stat">
+        <div class="val" style="font-size: 16px; color: #a78bfa;">{{ stats.month_revenue|money }}</div>
+        <div class="lbl">Gross</div>
+        <div class="sub">this month</div>
+    </div>
+    <div class="oz-stat">
+        <div class="val" style="font-size: 16px; color: #f59e0b;">{{ (stats.month_revenue|float * 0.15)|money }}</div>
+        <div class="lbl">Club Fee</div>
+        <div class="sub">15%</div>
+    </div>
+    <div class="oz-stat">
+        <div class="val" style="font-size: 16px; color: #38bdf8;">{{ stats.month_tips|money }}</div>
+        <div class="lbl">Tips</div>
+        <div class="sub">this month</div>
+    </div>
+    <div class="oz-stat">
+        <div class="val" style="font-size: 16px; color: #f472b6;">{{ stats.month_tickets }}</div>
+        <div class="lbl">Tickets</div>
+        <div class="sub">this month</div>
+    </div>
+    <div class="oz-stat">
+        <div class="val" style="font-size: 16px; color: #fb923c;">{{ stats.week_revenue|money }}</div>
+        <div class="lbl">This Week</div>
+        <div class="sub">{{ stats.week_tickets }} tix</div>
+    </div>
+    <div class="oz-stat">
+        <div class="val" style="font-size: 16px; color: #22d3ee;">{{ stats.all_revenue|money }}</div>
+        <div class="lbl">All Time</div>
+        <div class="sub">{{ stats.all_tickets }} tix</div>
+    </div>
+    <div class="oz-stat">
+        {% set month_net = stats.month_revenue|float - (stats.month_revenue|float * 0.15) %}
+        <div class="val" style="font-size: 16px; color: {% if month_net >= 0 %}#34d399{% else %}#ef4444{% endif %};">{{ month_net|money }}</div>
+        <div class="lbl">Net Rev</div>
+        <div class="sub">after fee</div>
+    </div>
+</div>
+
+<!-- P&L CARD -->
+<div class="oz-card" style="margin-bottom: 10px;">
+    <div class="oz-card-h">
+        <div style="display: flex; align-items: center; gap: 8px;">
+            <span style="font-size: 11px; font-weight: 700; color: #e2e8f0;">Profit & Loss</span>
+        </div>
+        <div style="display: flex; gap: 2px;">
+            <template x-for="v in ['today','week','month','all']">
+                <button @click="switchView(v)"
+                    class="oz-pill"
+                    :class="view === v && 'oz-pill-active'">
+                    <span x-text="v === 'today' ? 'Today' : v === 'week' ? 'Week' : v === 'month' ? 'Month' : 'All'"></span>
+                </button>
+            </template>
+        </div>
+    </div>
+    <div class="oz-card-b">
+            <table style="width: 100%; border-collapse: collapse;">
+                <tbody>
+                    <tr class="oz-tr">
+                        <td class="oz-td" style="color: #94a3b8;">Gross Revenue</td>
+                        <td class="oz-td" style="text-align: right; font-weight: 700; color: #a78bfa;" x-text="fmtMoney(pnl.gross)"></td>
+                        <td class="oz-td" style="width: 120px;">
+                            <div class="oz-bar"><div class="oz-bar-fill" style="width: 100%; background: #a78bfa;"></div></div>
+                        </td>
+                    </tr>
+                    <tr class="oz-tr">
+                        <td class="oz-td" style="color: #94a3b8;">Tips</td>
+                        <td class="oz-td" style="text-align: right; font-weight: 600; color: #34d399;" x-text="'+' + fmtMoney(pnl.tips)"></td>
+                        <td class="oz-td">
+                            <div class="oz-bar"><div class="oz-bar-fill" :style="'width:' + (pnl.gross > 0 ? Math.max(3, pnl.tips/pnl.gross*100) : 0) + '%; background: #34d399;'"></div></div>
+                        </td>
+                    </tr>
+                    <tr class="oz-tr">
+                        <td class="oz-td" style="color: #94a3b8;">Club Fee <span style="color: #475569;" x-text="'(' + pnl.club_pct + '%)'"></span></td>
+                        <td class="oz-td" style="text-align: right; font-weight: 600; color: #f59e0b;" x-text="'-' + fmtMoney(pnl.club_fee)"></td>
+                        <td class="oz-td">
+                            <div class="oz-bar"><div class="oz-bar-fill" :style="'width:' + (pnl.gross > 0 ? Math.max(3, pnl.club_fee/pnl.gross*100) : 0) + '%; background: #f59e0b;'"></div></div>
+                        </td>
+                    </tr>
+                    <tr class="oz-tr">
+                        <td class="oz-td" style="color: #94a3b8;">Labor <span style="color: #475569;" x-text="'(' + fmtNum(pnl.hours) + 'h × $' + pnl.rate + ')'"></span></td>
+                        <td class="oz-td" style="text-align: right; font-weight: 600; color: #38bdf8;" x-text="'-' + fmtMoney(pnl.labor)"></td>
+                        <td class="oz-td">
+                            <div class="oz-bar"><div class="oz-bar-fill" :style="'width:' + (pnl.gross > 0 ? Math.max(3, pnl.labor/pnl.gross*100) : 0) + '%; background: #38bdf8;'"></div></div>
+                        </td>
+                    </tr>
+                    <tr style="border-top: 1px solid #1e293b;">
+                        <td class="oz-td" style="font-weight: 700; color: #e2e8f0;">Net Profit</td>
+                        <td class="oz-td" style="text-align: right; font-weight: 800; font-size: 14px;" :style="'color:' + (pnl.net >= 0 ? '#34d399' : '#ef4444')" x-text="fmtMoney(pnl.net)"></td>
+                        <td class="oz-td" style="color: #475569; font-size: 9px;" x-text="pnl.tickets + ' tix · ' + pnl.staff_count + ' staff'"></td>
+                    </tr>
+                    <tr style="border-top: 1px solid #1e293b;">
+                        <td class="oz-td" style="color: #94a3b8;">Avg Timing</td>
+                        <td class="oz-td" colspan="2" style="text-align: right; font-size: 10px;">
+                            <span style="color: #fb923c; font-weight: 600;" x-text="pnl.avg_wait + 'm wait'"></span>
+                            <span style="color: #334155; margin: 0 4px;">→</span>
+                            <span style="color: #38bdf8; font-weight: 600;" x-text="pnl.avg_work + 'm work'"></span>
+                            <span style="color: #334155; margin: 0 4px;">→</span>
+                            <span style="font-weight: 700;" :style="'color:' + (pnl.avg_total > 60 ? '#ef4444' : pnl.avg_total > 30 ? '#f59e0b' : '#22c55e')" x-text="pnl.avg_total + 'm total'"></span>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+    </div>
+</div>
+
+<!-- TICKETS LIST (expandable, clickable rows) -->
+<div class="oz-card" style="margin-bottom: 10px;" x-show="tickets.length > 0">
+    <div class="oz-card-h" @click="showTickets = !showTickets" style="cursor: pointer;">
+        <div style="display: flex; align-items: center; gap: 6px;">
+            <span style="font-weight: 700; color: #e2e8f0;" x-text="viewLabel() + ' Tickets'"></span>
+            <span class="oz-badge" style="background: #3b82f622; color: #60a5fa;" x-text="tickets.length"></span>
+        </div>
+        <span style="color: #475569; font-size: 10px;" x-text="showTickets ? '▲' : '▼'"></span>
+    </div>
+    <div x-show="showTickets" x-collapse>
+        <div style="max-height: 400px; overflow-y: auto;">
+            <table style="width: 100%; border-collapse: collapse;">
+                <thead><tr>
+                    <th class="oz-th">Ref</th>
+                    <th class="oz-th">Service</th>
+                    <th class="oz-th">Customer</th>
+                    <th class="oz-th">Staff</th>
+                    <th class="oz-th" style="text-align: right;">Price</th>
+                    <th class="oz-th">Created</th>
+                    <th class="oz-th">Started</th>
+                    <th class="oz-th">Done</th>
+                    <th class="oz-th" style="text-align: right;">Wait</th>
+                    <th class="oz-th" style="text-align: right;">Work</th>
+                    <th class="oz-th" style="text-align: right;">Total</th>
+                </tr></thead>
+                <tbody>
+                    <template x-for="t in tickets" :key="t.ticket_ref">
+                        <tr class="oz-tr" style="cursor: pointer;" @click="expandTicket === t.ticket_ref ? expandTicket = null : fetchTicket(t.ticket_ref)">
+                            <td class="oz-td" style="color: #64748b; font-size: 10px;" x-text="t.ticket_ref"></td>
+                            <td class="oz-td" style="font-weight: 600; color: #e2e8f0;" x-text="t.service_name"></td>
+                            <td class="oz-td" style="color: #94a3b8;" x-text="t.customer"></td>
+                            <td class="oz-td" style="color: #94a3b8;" x-text="t.staff_name"></td>
+                            <td class="oz-td" style="text-align: right; font-weight: 700; color: #a78bfa;" x-text="fmtMoney(t.service_price)"></td>
+                            <td class="oz-td" style="color: #64748b; font-size: 10px;" x-text="t.queued_at || '—'"></td>
+                            <td class="oz-td" style="color: #f59e0b; font-size: 10px;" x-text="t.started_at || '—'"></td>
+                            <td class="oz-td" style="color: #22c55e; font-size: 10px;" x-text="t.completed_at || '—'"></td>
+                            <td class="oz-td" style="text-align: right; color: #fb923c; font-weight: 600;" x-text="t.wait_min != null ? t.wait_min + 'm' : '—'"></td>
+                            <td class="oz-td" style="text-align: right; color: #38bdf8; font-weight: 600;" x-text="t.work_min != null ? t.work_min + 'm' : '—'"></td>
+                            <td class="oz-td" style="text-align: right; font-weight: 700;" :style="'color:' + (t.total_min > 60 ? '#ef4444' : t.total_min > 30 ? '#f59e0b' : '#22c55e')" x-text="t.total_min != null ? t.total_min + 'm' : '—'"></td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+            <!-- Ticket detail panel -->
+            <template x-if="expandTicket && ticketDetail">
+                <div class="oz-expand" style="padding: 12px 14px;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                        <span style="font-weight: 700; color: #60a5fa; font-size: 12px;" x-text="ticketDetail.ticket_ref"></span>
+                        <span class="oz-badge" :class="{
+                            'background: #22c55e22; color: #22c55e': ticketDetail.status === 'done',
+                            'background: #f59e0b22; color: #f59e0b': ticketDetail.status === 'in_progress',
+                            'background: #64748b22; color: #94a3b8': ticketDetail.status === 'queued'
+                        }" :style="ticketDetail.status === 'done' ? 'background:#22c55e22;color:#22c55e' : ticketDetail.status === 'in_progress' ? 'background:#f59e0b22;color:#f59e0b' : 'background:#64748b22;color:#94a3b8'" x-text="ticketDetail.status"></span>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
+                        <div><span style="color: #475569; font-size: 9px;">SERVICE</span><br><span style="color: #e2e8f0;" x-text="ticketDetail.service_name"></span></div>
+                        <div><span style="color: #475569; font-size: 9px;">VEHICLE</span><br><span style="color: #e2e8f0;" x-text="(ticketDetail.vehicle_type || '') + ' ' + (ticketDetail.vehicle_info || '')"></span></div>
+                        <div><span style="color: #475569; font-size: 9px;">PLATE</span><br><span style="color: #e2e8f0;" x-text="ticketDetail.license_plate || '—'"></span></div>
+                        <div><span style="color: #475569; font-size: 9px;">STAFF</span><br><span style="color: #e2e8f0;" x-text="ticketDetail.staff_name || 'Unassigned'"></span></div>
+                        <div><span style="color: #475569; font-size: 9px;">SOURCE</span><br><span style="color: #e2e8f0;" x-text="ticketDetail.source || '—'"></span></div>
+                        <div><span style="color: #475569; font-size: 9px;">DURATION</span><br><span style="color: #e2e8f0;" x-text="ticketDetail.actual_duration ? ticketDetail.actual_duration + ' min' : '—'"></span></div>
+                        <div><span style="color: #475569; font-size: 9px;">QUEUED</span><br><span style="color: #94a3b8;" x-text="ticketDetail.queued_at || '—'"></span></div>
+                        <div><span style="color: #475569; font-size: 9px;">STARTED</span><br><span style="color: #94a3b8;" x-text="ticketDetail.started_at || '—'"></span></div>
+                        <div><span style="color: #475569; font-size: 9px;">COMPLETED</span><br><span style="color: #94a3b8;" x-text="ticketDetail.completed_at || '—'"></span></div>
+                    </div>
+                    <template x-if="ticketDetail.member_name">
+                        <div style="margin-top: 8px; padding-top: 6px; border-top: 1px solid #1e293b;">
+                            <span style="color: #475569; font-size: 9px;">MEMBER</span>
+                            <span style="color: #f59e0b; margin-left: 6px;" x-text="ticketDetail.member_ref"></span>
+                            <span style="color: #e2e8f0; margin-left: 4px;" x-text="ticketDetail.member_name"></span>
+                            <span class="oz-badge" style="background: #c084fc22; color: #c084fc; margin-left: 4px;" x-text="ticketDetail.membership_tier"></span>
+                        </div>
+                    </template>
+                    <template x-if="ticketDetail.notes || ticketDetail.additional_requests">
+                        <div style="margin-top: 6px; padding: 6px 8px; background: #0a0a14; border-radius: 4px; color: #94a3b8; font-size: 10px;">
+                            <span x-text="ticketDetail.notes || ticketDetail.additional_requests"></span>
+                        </div>
+                    </template>
+                </div>
+            </template>
+        </div>
+    </div>
+</div>
+
+<!-- STAFF PERFORMANCE — Compact table -->
+<div class="oz-card" style="margin-bottom: 10px;" x-data="{open: true}">
+    <div class="oz-card-h" @click="open = !open" style="cursor: pointer;">
+        <div style="display: flex; align-items: center; gap: 6px;">
+            <span style="font-weight: 700; color: #e2e8f0;">Staff Performance</span>
+            <span style="font-size: 9px; color: #475569;">This Month</span>
+        </div>
+        <span style="color: #475569; font-size: 10px;" x-text="open ? '▲' : '▼'"></span>
+    </div>
+    <div x-show="open" x-collapse style="padding: 0;">
+        <table style="width: 100%; border-collapse: collapse;">
+            <thead><tr>
+                <th class="oz-th">Name</th>
+                <th class="oz-th">Role</th>
+                <th class="oz-th" style="text-align: right;">Tickets</th>
+                <th class="oz-th" style="text-align: right;">Revenue</th>
+                <th class="oz-th" style="text-align: right;">Tips</th>
+                <th class="oz-th" style="text-align: right;">Hours</th>
+                <th class="oz-th" style="text-align: right;">Labor $</th>
+            </tr></thead>
+            <tbody>
+                {% for s in staff_perf %}
+                <tr class="oz-tr" style="cursor: pointer;" @click="expandStaff === {{ s.staff_id }} ? expandStaff = null : fetchStaff({{ s.staff_id }})">
+                    <td class="oz-td">
+                        <span style="display: inline-block; width: 18px; height: 18px; border-radius: 4px; text-align: center; line-height: 18px; font-size: 9px; font-weight: 700; color: #fff; margin-right: 4px;
+                            background: {% if s.role == 'manager' %}#f59e0b{% elif s.role == 'front_desk' %}#c084fc{% else %}#3b82f6{% endif %};">{{ s.full_name[0] }}</span>
+                        <span style="font-weight: 600; color: #e2e8f0;">{{ s.full_name }}</span>
+                    </td>
+                    <td class="oz-td">
+                        <span class="oz-badge" style="background: {% if s.role == 'manager' %}#f59e0b22{% elif s.role == 'front_desk' %}#c084fc22{% else %}#3b82f622{% endif %}; color: {% if s.role == 'manager' %}#f59e0b{% elif s.role == 'front_desk' %}#c084fc{% else %}#60a5fa{% endif %};">{{ s.role|replace('_',' ')|title }}</span>
+                    </td>
+                    <td class="oz-td" style="text-align: right; font-weight: 700; color: #e2e8f0;">{{ s.tickets_done }}</td>
+                    <td class="oz-td" style="text-align: right; font-weight: 700; color: #a78bfa;">{{ s.revenue_generated|money }}</td>
+                    <td class="oz-td" style="text-align: right; color: #34d399;">{{ s.tips_earned|money }}</td>
+                    <td class="oz-td" style="text-align: right; color: #94a3b8;">{{ s.hours_this_month|num }}h</td>
+                    <td class="oz-td" style="text-align: right; color: #f59e0b;">{{ (s.hours_this_month|float * s.hourly_rate|float)|money }}</td>
+                </tr>
+                <!-- Staff drill-down panel -->
+                <template x-if="expandStaff === {{ s.staff_id }} && staffDetail">
+                    <tr><td colspan="7" style="padding: 0;">
+                        <div class="oz-expand" style="padding: 12px 14px;">
+                            <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 10px;">
+                                <div class="oz-stat"><div class="val" style="font-size: 16px; color: #a78bfa;" x-text="'$' + staffDetail.all_time.revenue.toLocaleString()"></div><div class="lbl">All-Time Rev</div></div>
+                                <div class="oz-stat"><div class="val" style="font-size: 16px; color: #e2e8f0;" x-text="staffDetail.all_time.tickets"></div><div class="lbl">Total Tickets</div></div>
+                                <div class="oz-stat"><div class="val" style="font-size: 16px; color: #34d399;" x-text="'$' + staffDetail.all_time.tips.toLocaleString()"></div><div class="lbl">Total Tips</div></div>
+                                <div class="oz-stat"><div class="val" style="font-size: 16px; color: #f59e0b;" x-text="'$' + staffDetail.all_time.avg_ticket.toFixed(0)"></div><div class="lbl">Avg Ticket</div></div>
+                                <div class="oz-stat"><div class="val" style="font-size: 16px; color: #94a3b8;" x-text="'$' + staffDetail.hourly_rate + '/hr'"></div><div class="lbl">Rate</div></div>
+                            </div>
+                            <!-- Recent Tickets -->
+                            <div style="margin-bottom: 8px;">
+                                <span style="font-size: 9px; color: #475569; font-weight: 600;">RECENT TICKETS</span>
+                            </div>
+                            <table style="width: 100%; border-collapse: collapse; margin-bottom: 10px;">
+                                <thead><tr>
+                                    <th class="oz-th">Ref</th><th class="oz-th">Service</th><th class="oz-th">Customer</th>
+                                    <th class="oz-th" style="text-align:right;">Price</th><th class="oz-th" style="text-align:right;">Tips</th><th class="oz-th">Date</th>
+                                </tr></thead>
+                                <tbody>
+                                    <template x-for="rt in staffDetail.recent_tickets.slice(0,10)" :key="rt.ticket_ref">
+                                        <tr class="oz-tr">
+                                            <td class="oz-td" style="color:#64748b;font-size:10px;" x-text="rt.ticket_ref"></td>
+                                            <td class="oz-td" style="color:#e2e8f0;" x-text="rt.service_name"></td>
+                                            <td class="oz-td" style="color:#94a3b8;" x-text="rt.customer"></td>
+                                            <td class="oz-td" style="text-align:right;color:#a78bfa;font-weight:700;" x-text="'$' + rt.price"></td>
+                                            <td class="oz-td" style="text-align:right;color:#34d399;" x-text="rt.tips > 0 ? '+$' + rt.tips : ''"></td>
+                                            <td class="oz-td" style="color:#64748b;font-size:10px;" x-text="rt.queued_at"></td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                            <!-- Recent Shifts -->
+                            <template x-if="staffDetail.recent_shifts.length > 0">
+                                <div>
+                                    <span style="font-size: 9px; color: #475569; font-weight: 600;">RECENT SHIFTS</span>
+                                    <table style="width: 100%; border-collapse: collapse; margin-top: 4px;">
+                                        <thead><tr>
+                                            <th class="oz-th">Date</th><th class="oz-th">In</th><th class="oz-th">Out</th>
+                                            <th class="oz-th" style="text-align:right;">Hours</th><th class="oz-th" style="text-align:right;">Tix</th>
+                                        </tr></thead>
+                                        <tbody>
+                                            <template x-for="sh in staffDetail.recent_shifts.slice(0,7)" :key="sh.date">
+                                                <tr class="oz-tr">
+                                                    <td class="oz-td" style="color:#e2e8f0;" x-text="sh.date"></td>
+                                                    <td class="oz-td" style="color:#94a3b8;" x-text="sh.clock_in || '—'"></td>
+                                                    <td class="oz-td" style="color:#94a3b8;" x-text="sh.clock_out || '—'"></td>
+                                                    <td class="oz-td" style="text-align:right;color:#f59e0b;font-weight:700;" x-text="sh.hours.toFixed(1) + 'h'"></td>
+                                                    <td class="oz-td" style="text-align:right;color:#e2e8f0;" x-text="sh.tickets"></td>
+                                                </tr>
+                                            </template>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </template>
+                        </div>
+                    </td></tr>
+                </template>
+                {% endfor %}
+                {% if staff_perf %}
+                <tr style="background: #0a0a14; border-top: 1px solid #1e293b;">
+                    <td class="oz-td" colspan="2" style="font-weight: 700; color: #64748b;">TOTAL</td>
+                    <td class="oz-td" style="text-align: right; font-weight: 800; color: #e2e8f0;">{{ staff_perf|map(attribute='tickets_done')|sum }}</td>
+                    <td class="oz-td" style="text-align: right; font-weight: 800; color: #a78bfa;">{{ staff_perf|sum(attribute='revenue_generated')|money }}</td>
+                    <td class="oz-td" style="text-align: right; font-weight: 700; color: #34d399;">{{ staff_perf|sum(attribute='tips_earned')|money }}</td>
+                    <td class="oz-td" style="text-align: right; color: #94a3b8;">{{ staff_perf|map(attribute='hours_this_month')|map('float')|sum|num }}h</td>
+                    <td class="oz-td" style="text-align: right; font-weight: 700; color: #f59e0b;">{% set total_labor = [] %}{% for s in staff_perf %}{% if total_labor.append(s.hours_this_month|float * s.hourly_rate|float) %}{% endif %}{% endfor %}{{ total_labor|sum|money }}</td>
+                </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- REVENUE BY SERVICE + LAST 14 DAYS — Side by side -->
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+    <!-- Revenue by Service -->
+    <div class="oz-card" x-data="{open: true}">
+        <div class="oz-card-h" @click="open = !open" style="cursor: pointer;">
+            <span style="font-weight: 700; color: #e2e8f0;">Revenue by Service</span>
+            <div style="display: flex; align-items: center; gap: 6px;">
+                <span style="font-size: 9px; color: #475569;">This Month</span>
+                <span style="color: #475569; font-size: 10px;" x-text="open ? '▲' : '▼'"></span>
+            </div>
+        </div>
+        <div x-show="open" x-collapse style="padding: 0;">
+            <table style="width: 100%; border-collapse: collapse;">
+                <thead><tr>
+                    <th class="oz-th">Service</th>
+                    <th class="oz-th" style="text-align: right;">Count</th>
+                    <th class="oz-th" style="text-align: right;">Revenue</th>
+                    <th class="oz-th" style="width: 60px;"></th>
+                </tr></thead>
+                <tbody>
+                    {% set max_rev = by_service|map(attribute='total')|max if by_service else 1 %}
+                    {% for s in by_service %}
+                    <tr class="oz-tr">
+                        <td class="oz-td" style="font-weight: 600; color: #e2e8f0;">{{ s.name }}</td>
+                        <td class="oz-td" style="text-align: right; color: #64748b;">{{ s.count }}</td>
+                        <td class="oz-td" style="text-align: right; font-weight: 700; color: #34d399;">{{ s.total|money }}</td>
+                        <td class="oz-td">
+                            <div class="oz-bar"><div class="oz-bar-fill" style="width: {{ (s.total|float / max_rev|float * 100)|int }}%; background: #34d399;"></div></div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Last 14 Days (clickable rows → day drill-down) -->
+    <div class="oz-card" x-data="{open: true}">
+        <div class="oz-card-h" @click="open = !open" style="cursor: pointer;">
+            <span style="font-weight: 700; color: #e2e8f0;">Last 14 Days</span>
+            <span style="color: #475569; font-size: 10px;" x-text="open ? '▲' : '▼'"></span>
+        </div>
+        <div x-show="open" x-collapse class="oz-card-b" style="padding: 0;">
+            <table style="width: 100%; border-collapse: collapse;">
+                <thead><tr>
+                    <th class="oz-th">Day</th>
+                    <th class="oz-th" style="text-align: right;">Tix</th>
+                    <th class="oz-th" style="text-align: right;">Revenue</th>
+                    <th class="oz-th" style="width: 60px;"></th>
+                </tr></thead>
+                <tbody>
+                    {% set max_daily = daily|map(attribute='revenue')|map('float')|max if daily else 1 %}
+                    {% for d in daily %}
+                    <tr class="oz-tr" style="cursor: pointer; {% if d.day.strftime('%Y-%m-%d') == now().strftime('%Y-%m-%d') %}background: #22d3ee0a;{% endif %}" @click="expandDay === '{{ d.day.strftime('%Y-%m-%d') }}' ? expandDay = null : fetchDay('{{ d.day.strftime('%Y-%m-%d') }}')">
+                        <td class="oz-td" style="color: {% if d.day.strftime('%Y-%m-%d') == now().strftime('%Y-%m-%d') %}#22d3ee{% else %}#94a3b8{% endif %}; font-weight: 600;">{{ d.day.strftime('%a %d') }}</td>
+                        <td class="oz-td" style="text-align: right; color: #64748b;">{{ d.tickets }}</td>
+                        <td class="oz-td" style="text-align: right; font-weight: 700; color: #e2e8f0;">{{ d.revenue|money }}</td>
+                        <td class="oz-td">
+                            <div class="oz-bar"><div class="oz-bar-fill" style="width: {{ (d.revenue|float / max_daily * 100)|int }}%; background: #60a5fa;"></div></div>
+                        </td>
+                    </tr>
+                    <!-- Day drill-down -->
+                    <template x-if="expandDay === '{{ d.day.strftime('%Y-%m-%d') }}' && dayDetail">
+                        <tr><td colspan="4" style="padding: 0;">
+                            <div class="oz-expand" style="padding: 10px 14px;">
+                                <div style="display: flex; gap: 10px; margin-bottom: 8px;">
+                                    <div class="oz-stat" style="flex:1;"><div class="val" style="font-size:14px;color:#e2e8f0;" x-text="dayDetail.total_tickets"></div><div class="lbl">Total</div></div>
+                                    <div class="oz-stat" style="flex:1;"><div class="val" style="font-size:14px;color:#22c55e;" x-text="dayDetail.done"></div><div class="lbl">Done</div></div>
+                                    <div class="oz-stat" style="flex:1;"><div class="val" style="font-size:14px;color:#a78bfa;" x-text="'$' + dayDetail.revenue.toLocaleString()"></div><div class="lbl">Revenue</div></div>
+                                    <div class="oz-stat" style="flex:1;"><div class="val" style="font-size:14px;color:#34d399;" x-text="'$' + dayDetail.tips.toLocaleString()"></div><div class="lbl">Tips</div></div>
+                                </div>
+                                <table style="width:100%;border-collapse:collapse;">
+                                    <thead><tr>
+                                        <th class="oz-th">Ref</th><th class="oz-th">Service</th><th class="oz-th">Customer</th>
+                                        <th class="oz-th">Staff</th><th class="oz-th" style="text-align:right;">Price</th><th class="oz-th">Status</th>
+                                    </tr></thead>
+                                    <tbody>
+                                        <template x-for="dt in dayDetail.tickets" :key="dt.ticket_ref">
+                                            <tr class="oz-tr">
+                                                <td class="oz-td" style="color:#64748b;font-size:10px;" x-text="dt.ticket_ref"></td>
+                                                <td class="oz-td" style="color:#e2e8f0;" x-text="dt.service_name"></td>
+                                                <td class="oz-td" style="color:#94a3b8;" x-text="dt.customer"></td>
+                                                <td class="oz-td" style="color:#94a3b8;" x-text="dt.staff_name"></td>
+                                                <td class="oz-td" style="text-align:right;color:#a78bfa;font-weight:700;" x-text="'$' + dt.price"></td>
+                                                <td class="oz-td"><span class="oz-badge" :style="dt.status === 'done' ? 'background:#22c55e22;color:#22c55e' : dt.status === 'in_progress' ? 'background:#f59e0b22;color:#f59e0b' : 'background:#64748b22;color:#94a3b8'" x-text="dt.status"></span></td>
+                                            </tr>
+                                        </template>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </td></tr>
+                    </template>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- BOTTOM ROW: Vehicle + Members + Supplies -->
+<div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+    <!-- By Vehicle -->
+    <div class="oz-card" x-data="{open: true}">
+        <div class="oz-card-h" @click="open = !open" style="cursor: pointer;">
+            <span style="font-weight: 700; color: #e2e8f0;">By Vehicle</span>
+            <span style="color: #475569; font-size: 10px;" x-text="open ? '▲' : '▼'"></span>
+        </div>
+        <div x-show="open" x-collapse class="oz-card-b" style="padding: 0;">
+            {% for v in by_vehicle %}
+            <div style="display: flex; justify-content: space-between; padding: 6px 14px; {% if not loop.last %}border-bottom: 1px solid #0f172a;{% endif %}">
+                <span style="font-weight: 600; color: #e2e8f0;">{{ v.vehicle_type|upper }}</span>
+                <div>
+                    <span style="font-weight: 700; color: #34d399;">{{ v.total|money }}</span>
+                    <span style="font-size: 9px; color: #475569; margin-left: 4px;">({{ v.count }})</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Members -->
+    <div class="oz-card" x-data="{open: true}">
+        <div class="oz-card-h" @click="open = !open" style="cursor: pointer;">
+            <div style="display: flex; align-items: center; gap: 6px;">
+                <span style="font-weight: 700; color: #e2e8f0;">Members</span>
+                <span class="oz-badge" style="background: #f59e0b22; color: #f59e0b;">{{ members.total or 0 }}</span>
+            </div>
+            <span style="color: #475569; font-size: 10px;" x-text="open ? '▲' : '▼'"></span>
+        </div>
+        <div x-show="open" x-collapse class="oz-card-b">
+            <div style="display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 8px;">
+                <span class="oz-badge" style="background: #f59e0b22; color: #f59e0b;">{{ members.vip or 0 }} VIP</span>
+                <span class="oz-badge" style="background: #c084fc22; color: #c084fc;">{{ members.premium or 0 }} Premium</span>
+                <span class="oz-badge" style="background: #64748b22; color: #94a3b8;">{{ members.standard or 0 }} Std</span>
+                {% if members.new_this_month %}<span class="oz-badge" style="background: #22c55e22; color: #22c55e;">+{{ members.new_this_month }} new</span>{% endif %}
+            </div>
+            {% for m in top_members %}
+            <div style="cursor: pointer; padding: 3px 0; {% if not loop.last %}border-bottom: 1px solid #0f172a;{% endif %}" @click="expandMember === '{{ m.member_ref }}' ? expandMember = null : fetchMember('{{ m.member_ref }}')">
+                <div style="display: flex; justify-content: space-between;">
+                    <span style="color: #e2e8f0; font-weight: 500;">{{ m.full_name }}</span>
+                    <div>
+                        <span style="color: #475569; font-size: 9px;">{{ m.visits }}x</span>
+                        <span style="color: #34d399; font-weight: 700; margin-left: 4px;">{{ m.spent|money }}</span>
+                    </div>
+                </div>
+                <!-- Member drill-down -->
+                <template x-if="expandMember === '{{ m.member_ref }}' && memberDetail">
+                    <div class="oz-expand" style="margin-top: 6px; padding: 10px; border-radius: 6px;">
+                        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 8px;">
+                            <div><span style="color:#475569;font-size:9px;">TIER</span><br><span class="oz-badge" :style="memberDetail.tier === 'vip' ? 'background:#f59e0b22;color:#f59e0b' : memberDetail.tier === 'premium' ? 'background:#c084fc22;color:#c084fc' : 'background:#64748b22;color:#94a3b8'" x-text="memberDetail.tier"></span></div>
+                            <div><span style="color:#475569;font-size:9px;">VEHICLE</span><br><span style="color:#e2e8f0;" x-text="memberDetail.vehicle || '—'"></span></div>
+                            <div><span style="color:#475569;font-size:9px;">PLATE</span><br><span style="color:#e2e8f0;" x-text="memberDetail.license_plate || '—'"></span></div>
+                            <div><span style="color:#475569;font-size:9px;">PHONE</span><br><span style="color:#94a3b8;" x-text="memberDetail.phone || '—'"></span></div>
+                            <div><span style="color:#475569;font-size:9px;">JOINED</span><br><span style="color:#94a3b8;" x-text="memberDetail.joined || '—'"></span></div>
+                            <div><span style="color:#475569;font-size:9px;">LAST VISIT</span><br><span style="color:#94a3b8;" x-text="memberDetail.lifetime.last_visit || '—'"></span></div>
+                        </div>
+                        <div style="display: flex; gap: 8px; margin-bottom: 8px;">
+                            <div class="oz-stat" style="flex:1;"><div class="val" style="font-size:14px;color:#e2e8f0;" x-text="memberDetail.lifetime.visits"></div><div class="lbl">Visits</div></div>
+                            <div class="oz-stat" style="flex:1;"><div class="val" style="font-size:14px;color:#a78bfa;" x-text="'$' + memberDetail.lifetime.spent.toLocaleString()"></div><div class="lbl">Spent</div></div>
+                            <div class="oz-stat" style="flex:1;"><div class="val" style="font-size:14px;color:#34d399;" x-text="'$' + memberDetail.lifetime.tips.toLocaleString()"></div><div class="lbl">Tips</div></div>
+                        </div>
+                        <template x-if="memberDetail.history.length > 0">
+                            <div>
+                                <span style="font-size:9px;color:#475569;font-weight:600;">VISIT HISTORY</span>
+                                <template x-for="h in memberDetail.history.slice(0,5)" :key="h.ticket_ref">
+                                    <div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #0f172a;">
+                                        <span style="color:#e2e8f0;" x-text="h.service_name"></span>
+                                        <div>
+                                            <span style="color:#a78bfa;font-weight:700;" x-text="'$' + h.price"></span>
+                                            <span style="color:#64748b;font-size:9px;margin-left:4px;" x-text="h.date"></span>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                        </template>
+                    </div>
+                </template>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Supplies -->
+    {% if supplies %}
+    <div class="oz-card" x-data="{open: false}">
+        <div class="oz-card-h" @click="open = !open" style="cursor: pointer;">
+            <div style="display: flex; align-items: center; gap: 6px;">
+                <span style="font-weight: 700; color: #e2e8f0;">Supplies</span>
+                {% set low_count = supplies|selectattr('quantity_on_hand','le', 5)|list|length %}
+                {% if low_count %}<span class="oz-badge" style="background: #ef444422; color: #ef4444;">{{ low_count }} LOW</span>{% endif %}
+            </div>
+            <span style="color: #475569; font-size: 10px;" x-text="open ? '▲' : '▼'"></span>
+        </div>
+        <div x-show="open" x-collapse class="oz-card-b" style="padding: 0;">
+            {% for s in supplies %}
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 4px 14px; {% if not loop.last %}border-bottom: 1px solid #0f172a;{% endif %}">
+                <span style="color: #94a3b8;">{{ s.name }}</span>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                    <span style="color: #475569; font-size: 10px;">{{ s.quantity_on_hand }} {{ s.unit }}</span>
+                    {% if s.quantity_on_hand <= s.reorder_level %}
+                    <span class="oz-badge" style="background: #ef444422; color: #ef4444;">LOW</span>
+                    {% else %}
+                    <span class="oz-badge" style="background: #22c55e22; color: #22c55e;">OK</span>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+</div>
+
+<script>
+function dashboardApp() {
+    return {
+        view: '{{ view }}',
+        loading: false,
+        showTickets: false,
+        pnl: {{ pnl | tojson }},
+        tickets: {{ pnl_tickets_json | tojson }},
+
+        // Drill-down state
+        expandTicket: null, ticketDetail: null,
+        expandStaff: null, staffDetail: null,
+        expandDay: null, dayDetail: null,
+        expandMember: null, memberDetail: null,
+
+        init() {},
+
+        // --- Fetch drill-down data ---
+        async fetchTicket(ref) {
+            this.expandTicket = ref;
+            this.ticketDetail = null;
+            try {
+                const res = await fetch('/api/dashboard/ticket/' + ref);
+                this.ticketDetail = await res.json();
+            } catch(e) { console.error('Ticket fetch failed:', e); }
+        },
+
+        async fetchStaff(id) {
+            this.expandStaff = id;
+            this.staffDetail = null;
+            try {
+                const res = await fetch('/api/dashboard/staff/' + id);
+                this.staffDetail = await res.json();
+            } catch(e) { console.error('Staff fetch failed:', e); }
+        },
+
+        async fetchDay(date) {
+            this.expandDay = date;
+            this.dayDetail = null;
+            try {
+                const res = await fetch('/api/dashboard/day/' + date);
+                this.dayDetail = await res.json();
+            } catch(e) { console.error('Day fetch failed:', e); }
+        },
+
+        async fetchMember(ref) {
+            this.expandMember = ref;
+            this.memberDetail = null;
+            try {
+                const res = await fetch('/api/dashboard/member/' + ref);
+                this.memberDetail = await res.json();
+            } catch(e) { console.error('Member fetch failed:', e); }
+        },
+
+        async switchView(v) {
+            if (v === this.view) return;
+            this.view = v;
+            this.expandTicket = null;
+            this.loading = true;
+            try {
+                const res = await fetch('/api/dashboard-pnl?view=' + v);
+                const data = await res.json();
+                this.pnl = data.pnl;
+                this.tickets = data.tickets;
+            } catch(e) {
+                console.error('Failed:', e);
+            }
+            this.loading = false;
+        },
+
+        viewLabel() {
+            return {today: "Today's", week: "This Week's", month: "This Month's", all: "All"}[this.view] || '';
+        },
+
+        fmtMoney(n) {
+            return '$' + Number(n || 0).toLocaleString('en-US', {maximumFractionDigits: 0});
+        },
+
+        fmtNum(n) {
+            const v = Number(n || 0);
+            return v === Math.floor(v) ? v.toLocaleString() : v.toFixed(1);
+        }
+    }
+}
+</script>
+</body>
+</html>

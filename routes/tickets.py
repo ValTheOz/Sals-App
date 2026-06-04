@@ -1,0 +1,358 @@
+"""Ticket routes — create, update status, view queue, photo upload."""
+import os
+import uuid
+from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify
+from db import query, query_one, execute, insert_returning
+from werkzeug.utils import secure_filename
+
+UPLOAD_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "static", "uploads")
+
+tickets_bp = Blueprint("tickets", __name__)
+
+
+def _next_ticket_ref():
+    """Generate next ticket ref like T-0001."""
+    row = query_one("SELECT MAX(id) as max_id FROM sas_tickets")
+    next_id = (row["max_id"] or 0) + 1
+    return f"T-{next_id:04d}"
+
+
+@tickets_bp.route("/")
+def queue():
+    """Live ticket queue — Kanban board view."""
+    tickets = query("""
+        SELECT t.*, s.name as service_name, s.duration_minutes,
+               st.full_name as staff_name, m.full_name as member_name, m.member_ref
+        FROM sas_tickets t
+        JOIN sas_services s ON t.service_id = s.id
+        LEFT JOIN sas_staff st ON t.staff_id = st.id
+        LEFT JOIN sas_members m ON t.member_id = m.id
+        WHERE t.queued_at::date = CURRENT_DATE
+        ORDER BY t.queued_at DESC
+    """)
+    return render_template("tickets/queue.html", tickets=tickets)
+
+
+@tickets_bp.route("/new")
+def new_ticket():
+    """Dedicated new ticket page."""
+    services = query("""
+        SELECT id, name, slug, price_sedan, price_suv, category, duration_minutes, service_type
+        FROM sas_services WHERE is_active = TRUE ORDER BY sort_order
+    """)
+    staff = query("SELECT id, full_name, role FROM sas_staff WHERE is_active = TRUE ORDER BY full_name")
+    return render_template("tickets/new.html", services=services, staff=staff)
+
+
+@tickets_bp.route("/create", methods=["POST"])
+def create_ticket():
+    """Create a new ticket from the queue page form."""
+    service_id = int(request.form["service_id"])
+    vehicle_type = request.form["vehicle_type"]
+    staff_id = request.form.get("staff_id") or None
+    customer_name = request.form.get("customer_name", "").strip() or None
+    license_plate = request.form.get("license_plate", "").strip() or None
+    additional_requests = request.form.get("additional_requests", "").strip() or None
+    eta_rush = request.form.get("eta_rush", "").strip() or None
+    member_id = request.form.get("member_id") or None
+    source = request.form.get("source", "walk_in")
+    addon_ids = request.form.getlist("addon_ids")
+    tips = request.form.get("tips", "0").strip()
+    tips = float(tips) if tips else 0
+
+    # Get main service price based on vehicle type
+    svc = query_one("SELECT price_sedan, price_suv FROM sas_services WHERE id = %s", (service_id,))
+    price = float(svc["price_suv"] if vehicle_type == "suv" else svc["price_sedan"])
+
+    # Add addon prices
+    addon_names = []
+    for aid in addon_ids:
+        addon = query_one("SELECT name, price_sedan, price_suv FROM sas_services WHERE id = %s", (int(aid),))
+        if addon:
+            price += float(addon["price_suv"] if vehicle_type == "suv" else addon["price_sedan"])
+            addon_names.append(addon["name"])
+
+    # Build notes with addons and additional requests
+    notes_parts = []
+    if addon_names:
+        notes_parts.append("Add-ons: " + ", ".join(addon_names))
+    if additional_requests:
+        notes_parts.append("Requests: " + additional_requests)
+    if eta_rush:
+        notes_parts.append("ETA Rush: " + eta_rush)
+    notes = " | ".join(notes_parts) if notes_parts else None
+
+    ticket_ref = _next_ticket_ref()
+
+    insert_returning("""
+        INSERT INTO sas_tickets (ticket_ref, service_id, staff_id, member_id,
+            customer_name, vehicle_type, license_plate, service_price,
+            source, notes, additional_requests, eta_rush, tips)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+        RETURNING id
+    """, (ticket_ref, service_id, staff_id, member_id,
+          customer_name, vehicle_type, license_plate, price,
+          source, notes, additional_requests, eta_rush, tips))
+
+    tip_msg = f" + ${tips:.0f} tip" if tips > 0 else ""
+    flash(f"Ticket {ticket_ref} created — ${price:.0f}{tip_msg}", "success")
+    return redirect(url_for("tickets.queue"))
+
+
+@tickets_bp.route("/update-status", methods=["POST"])
+def update_status():
+    """Update ticket status (queued -> in_progress -> done)."""
+    ticket_id = int(request.form["ticket_id"])
+    new_status = request.form["status"]
+
+    extra_ts = {
+        "in_progress": ", started_at = NOW()",
+        "done": ", completed_at = NOW()",
+    }.get(new_status, "")
+
+    execute(f"""
+        UPDATE sas_tickets
+        SET status = %s, updated_at = NOW(){extra_ts}
+        WHERE id = %s
+    """, (new_status, ticket_id))
+
+    if request.headers.get("X-Requested-With") == "XMLHttpRequest" or request.is_json:
+        return jsonify({"ok": True})
+    return redirect(url_for("tickets.queue"))
+
+
+@tickets_bp.route("/api/move-ticket", methods=["POST"])
+def api_move_ticket():
+    """AJAX endpoint for drag-and-drop status changes."""
+    data = request.get_json()
+    ticket_id = int(data["ticket_id"])
+    new_status = data["status"]
+    if new_status not in ('queued', 'in_progress', 'done', 'cancelled'):
+        return jsonify({"ok": False, "error": "Invalid status"}), 400
+
+    extra_ts = {
+        "in_progress": ", started_at = NOW()",
+        "done": ", completed_at = NOW()",
+    }.get(new_status, "")
+
+    execute(f"""
+        UPDATE sas_tickets
+        SET status = %s, updated_at = NOW(){extra_ts}
+        WHERE id = %s
+    """, (new_status, ticket_id))
+    return jsonify({"ok": True})
+
+
+@tickets_bp.route("/lookup-plate")
+def lookup_plate():
+    """AJAX: look up member by last digits of license plate."""
+    plate = request.args.get("plate", "").strip().upper()
+    if not plate:
+        return jsonify({"found": False})
+    # Match by last N digits (supports both full plate and last 3 digits)
+    member = query_one("""
+        SELECT id, member_ref, full_name, phone, vehicle_type, vehicle_make,
+               vehicle_model, vehicle_color, license_plate, membership_tier
+        FROM sas_members
+        WHERE (UPPER(license_plate) = %s OR UPPER(license_plate) LIKE %s)
+          AND is_active = TRUE
+        LIMIT 1
+    """, (plate, f"%{plate}"))
+    if member:
+        return jsonify({"found": True, "member": member})
+    return jsonify({"found": False})
+
+
+@tickets_bp.route("/lookup-member")
+def lookup_member():
+    """AJAX: look up member by member_ref (e.g. SAS-001)."""
+    ref = request.args.get("ref", "").strip().upper()
+    if not ref:
+        return jsonify({"found": False})
+    member = query_one("""
+        SELECT id, member_ref, full_name, phone, vehicle_type, vehicle_make,
+               vehicle_model, vehicle_color, license_plate, membership_tier
+        FROM sas_members
+        WHERE UPPER(member_ref) = %s AND is_active = TRUE
+    """, (ref,))
+    if member:
+        return jsonify({"found": True, "member": member})
+    # Try partial match
+    member = query_one("""
+        SELECT id, member_ref, full_name, phone, vehicle_type, vehicle_make,
+               vehicle_model, vehicle_color, license_plate, membership_tier
+        FROM sas_members
+        WHERE UPPER(member_ref) LIKE %s AND is_active = TRUE
+        LIMIT 1
+    """, (f"%{ref}%",))
+    if member:
+        return jsonify({"found": True, "member": member})
+    return jsonify({"found": False})
+
+
+@tickets_bp.route("/history")
+def history():
+    """Ticket history with date, date range, and status filters."""
+    date = request.args.get("date")
+    date_from = request.args.get("date_from")
+    date_to = request.args.get("date_to")
+    status_filter = request.args.get("status", "")
+
+    # Build WHERE clauses
+    conditions = []
+    params = []
+
+    if date_from and date_to:
+        conditions.append("t.queued_at::date BETWEEN %s AND %s")
+        params.extend([date_from, date_to])
+    elif date:
+        conditions.append("t.queued_at::date = %s")
+        params.append(date)
+
+    if status_filter and status_filter in ('queued', 'in_progress', 'done', 'cancelled'):
+        conditions.append("t.status = %s")
+        params.append(status_filter)
+
+    where = ("WHERE " + " AND ".join(conditions)) if conditions else ""
+    limit = "" if conditions else "LIMIT 100"
+
+    tickets = query(f"""
+        SELECT t.*, s.name as service_name, st.full_name as staff_name,
+               m.full_name as member_name, m.member_ref
+        FROM sas_tickets t
+        JOIN sas_services s ON t.service_id = s.id
+        LEFT JOIN sas_staff st ON t.staff_id = st.id
+        LEFT JOIN sas_members m ON t.member_id = m.id
+        {where}
+        ORDER BY t.queued_at DESC
+        {limit}
+    """, tuple(params) if params else None)
+
+    return render_template("tickets/history.html",
+        tickets=tickets, date=date, date_from=date_from, date_to=date_to,
+        status_filter=status_filter)
+
+
+@tickets_bp.route("/history/export")
+def export_tickets():
+    """Export tickets as CSV or printable HTML (for PDF via browser print)."""
+    from flask import Response, make_response
+    import csv
+    import io
+
+    date = request.args.get("date")
+    date_from = request.args.get("date_from")
+    date_to = request.args.get("date_to")
+    fmt = request.args.get("format", "csv")
+
+    if date_from and date_to:
+        tickets = query("""
+            SELECT t.ticket_ref, s.name as service_name, t.vehicle_type,
+                   t.service_price, t.status, t.license_plate, t.notes,
+                   t.queued_at, t.started_at, t.completed_at,
+                   COALESCE(m.full_name, t.customer_name, 'Walk-in') as customer,
+                   m.member_ref, st.full_name as staff_name
+            FROM sas_tickets t
+            JOIN sas_services s ON t.service_id = s.id
+            LEFT JOIN sas_staff st ON t.staff_id = st.id
+            LEFT JOIN sas_members m ON t.member_id = m.id
+            WHERE t.queued_at::date BETWEEN %s AND %s
+            ORDER BY t.queued_at
+        """, (date_from, date_to))
+        period_label = f"{date_from} to {date_to}"
+    elif date:
+        tickets = query("""
+            SELECT t.ticket_ref, s.name as service_name, t.vehicle_type,
+                   t.service_price, t.status, t.license_plate, t.notes,
+                   t.queued_at, t.started_at, t.completed_at,
+                   COALESCE(m.full_name, t.customer_name, 'Walk-in') as customer,
+                   m.member_ref, st.full_name as staff_name
+            FROM sas_tickets t
+            JOIN sas_services s ON t.service_id = s.id
+            LEFT JOIN sas_staff st ON t.staff_id = st.id
+            LEFT JOIN sas_members m ON t.member_id = m.id
+            WHERE t.queued_at::date = %s
+            ORDER BY t.queued_at
+        """, (date,))
+        period_label = date
+    else:
+        return redirect(url_for("tickets.history"))
+
+    if fmt == "csv":
+        output = io.StringIO()
+        writer = csv.writer(output)
+        writer.writerow(["Ticket ID", "Date", "Customer", "Member #", "Service",
+                        "Vehicle", "Price", "Status", "Staff", "Plate", "Notes"])
+        for t in tickets:
+            writer.writerow([
+                t["ticket_ref"],
+                t["queued_at"].strftime("%Y-%m-%d %I:%M %p") if t["queued_at"] else "",
+                t["customer"],
+                t["member_ref"] or "",
+                t["service_name"],
+                (t["vehicle_type"] or "").upper(),
+                f"${float(t['service_price']):.0f}",
+                t["status"],
+                t["staff_name"] or "",
+                t["license_plate"] or "",
+                t["notes"] or "",
+            ])
+        resp = make_response(output.getvalue())
+        resp.headers["Content-Type"] = "text/csv"
+        resp.headers["Content-Disposition"] = f"attachment; filename=sas-tickets-{period_label}.csv"
+        return resp
+
+    # PDF format = printable HTML page (user prints via browser)
+    done_tickets = [t for t in tickets if t["status"] == "done"]
+    total_rev = sum(float(t["service_price"]) for t in done_tickets)
+    return render_template("tickets/print.html",
+        tickets=tickets, period_label=period_label,
+        total_rev=total_rev, done_count=len(done_tickets))
+
+
+@tickets_bp.route("/upload-ticket", methods=["GET", "POST"])
+def upload_ticket():
+    """Upload a photo of a paper ticket — creates a ticket from the image."""
+    if request.method == "GET":
+        services = query("""
+            SELECT id, name, price_sedan, price_suv, service_type
+            FROM sas_services WHERE is_active = TRUE ORDER BY sort_order
+        """)
+        staff = query("SELECT id, full_name, role FROM sas_staff WHERE is_active = TRUE ORDER BY full_name")
+        return render_template("tickets/upload.html", services=services, staff=staff)
+
+    # POST — handle the upload
+    photo = request.files.get("photo")
+    service_id = request.form.get("service_id")
+    vehicle_type = request.form.get("vehicle_type", "sedan")
+    staff_id = request.form.get("staff_id") or None
+    tips = float(request.form.get("tips", "0") or 0)
+    notes = request.form.get("notes", "").strip() or None
+
+    photo_url = None
+    if photo and photo.filename:
+        ext = photo.filename.rsplit(".", 1)[-1].lower() if "." in photo.filename else "jpg"
+        filename = f"{uuid.uuid4().hex[:12]}.{ext}"
+        os.makedirs(UPLOAD_DIR, exist_ok=True)
+        photo.save(os.path.join(UPLOAD_DIR, filename))
+        photo_url = f"/static/uploads/{filename}"
+
+    if service_id:
+        svc = query_one("SELECT price_sedan, price_suv FROM sas_services WHERE id = %s", (int(service_id),))
+        price = float(svc["price_suv"] if vehicle_type == "suv" else svc["price_sedan"])
+    else:
+        # Manual price entry for paper tickets
+        price = float(request.form.get("manual_price", "0") or 0)
+        service_id = query_one("SELECT id FROM sas_services ORDER BY sort_order LIMIT 1")["id"]
+
+    ticket_ref = _next_ticket_ref()
+    insert_returning("""
+        INSERT INTO sas_tickets (ticket_ref, service_id, staff_id,
+            vehicle_type, service_price, source, notes, tips, photo_url, status)
+        VALUES (%s, %s, %s, %s, %s, 'paper_ticket', %s, %s, %s, 'done')
+        RETURNING id
+    """, (ticket_ref, service_id, staff_id, vehicle_type, price,
+          notes, tips, photo_url))
+
+    flash(f"Paper ticket {ticket_ref} uploaded — ${price:.0f}", "success")
+    return redirect(url_for("tickets.queue"))

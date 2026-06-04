@@ -1,0 +1,292 @@
+{% extends "base.html" %}
+{% block title %}{{ member.full_name }} — SAL'S Detailed Shine{% endblock %}
+
+{% block content %}
+<div x-data="{editing: false}">
+    <a href="/members" class="text-sas-steel text-sm hover:text-sas-navy mb-4 inline-flex items-center gap-1 font-medium transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+        Back to Members
+    </a>
+
+    <!-- Stats Row -->
+    <div class="grid grid-cols-4 gap-2 mb-5">
+        <div class="stat-card">
+            <div class="stat-value">{{ tickets|length }}</div>
+            <div class="stat-label">Total Visits</div>
+        </div>
+        <div class="stat-card">
+            {% set total_spent = tickets|selectattr('status','equalto','done')|map(attribute='service_price')|sum %}
+            <div class="stat-value">${{ "%.0f"|format(total_spent) }}</div>
+            <div class="stat-label">Total Spent</div>
+        </div>
+        <div class="stat-card">
+            {% set done_count = tickets|selectattr('status','equalto','done')|list|length %}
+            <div class="stat-value">{% if done_count > 0 %}${{ "%.0f"|format(total_spent / done_count) }}{% else %}$0{% endif %}</div>
+            <div class="stat-label">Avg Ticket</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value text-lg">{{ member.joined_at.strftime('%b') if member.joined_at else '---' }}</div>
+            <div class="stat-label">{% if member.joined_at %}{{ member.joined_at.strftime('%Y') }}{% else %}Joined{% endif %}</div>
+        </div>
+    </div>
+
+    <!-- Member Profile Card -->
+    <div class="card p-5 mb-5">
+        <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-4">
+                <div class="w-14 h-14 rounded-full flex items-center justify-center text-xl font-bold shadow-md
+                    {% if member.membership_tier == 'vip' %}bg-gradient-to-br from-amber-200 to-amber-400 text-amber-800
+                    {% elif member.membership_tier == 'premium' %}bg-gradient-to-br from-purple-200 to-purple-400 text-purple-800
+                    {% else %}bg-gradient-to-br from-gray-200 to-gray-300 text-gray-600{% endif %}">
+                    {{ member.full_name[0] }}
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold text-sas-navy">{{ member.full_name }}</h1>
+                    <div class="flex items-center gap-2 mt-1">
+                        <span class="text-xs text-sas-muted font-medium">{{ member.member_ref }}</span>
+                        <span class="text-[10px] uppercase px-2.5 py-0.5 rounded-full font-bold tracking-wide
+                            {% if member.membership_tier == 'vip' %}bg-gradient-to-r from-amber-100 to-amber-200 text-amber-700 shadow-sm
+                            {% elif member.membership_tier == 'premium' %}bg-gradient-to-r from-purple-100 to-purple-200 text-purple-700 shadow-sm
+                            {% else %}bg-gray-100 text-gray-500{% endif %}">
+                            {{ member.membership_tier }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+            <button @click="editing = !editing" class="btn-glass text-sm py-2 px-4 tap-target">
+                <span x-show="!editing">Edit</span>
+                <span x-show="editing">Cancel</span>
+            </button>
+        </div>
+
+        <!-- View mode -->
+        <div x-show="!editing">
+            <div class="grid grid-cols-2 gap-4 text-sm">
+                <div>
+                    <span class="text-xs text-sas-muted uppercase font-semibold tracking-wide">Phone</span>
+                    <div class="font-semibold text-sas-navy mt-0.5">{{ member.phone or '---' }}</div>
+                </div>
+                <div>
+                    <span class="text-xs text-sas-muted uppercase font-semibold tracking-wide">Email</span>
+                    <div class="font-semibold text-sas-navy mt-0.5 truncate">{{ member.email or '---' }}</div>
+                </div>
+                <div>
+                    <span class="text-xs text-sas-muted uppercase font-semibold tracking-wide">Member Since</span>
+                    <div class="font-semibold text-sas-navy mt-0.5">{{ member.joined_at.strftime('%b %d, %Y') if member.joined_at else '---' }}</div>
+                </div>
+                <div>
+                    <span class="text-xs text-sas-muted uppercase font-semibold tracking-wide">Status</span>
+                    <div class="font-semibold text-emerald-600 mt-0.5">Active</div>
+                </div>
+                {% if member.notes %}
+                <div class="col-span-2">
+                    <span class="text-xs text-sas-muted uppercase font-semibold tracking-wide">Notes</span>
+                    <div class="font-medium text-sas-navy mt-0.5 text-sm">{{ member.notes }}</div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Edit mode -->
+        <form x-show="editing" x-transition method="POST" action="/members/{{ member.id }}/edit" class="space-y-4">
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="text-xs text-sas-muted font-semibold uppercase tracking-wide">Full Name</label>
+                    <input type="text" name="full_name" value="{{ member.full_name }}" required class="w-full bg-sas-bg border border-sas-border rounded-xl px-3 py-2.5 text-sas-text mt-1 tap-target">
+                </div>
+                <div>
+                    <label class="text-xs text-sas-muted font-semibold uppercase tracking-wide">Phone</label>
+                    <input type="text" name="phone" value="{{ member.phone or '' }}" class="w-full bg-sas-bg border border-sas-border rounded-xl px-3 py-2.5 text-sas-text mt-1 tap-target">
+                </div>
+                <div>
+                    <label class="text-xs text-sas-muted font-semibold uppercase tracking-wide">Email</label>
+                    <input type="email" name="email" value="{{ member.email or '' }}" class="w-full bg-sas-bg border border-sas-border rounded-xl px-3 py-2.5 text-sas-text mt-1 tap-target">
+                </div>
+                <div>
+                    <label class="text-xs text-sas-muted font-semibold uppercase tracking-wide">Tier</label>
+                    <select name="membership_tier" class="w-full bg-sas-bg border border-sas-border rounded-xl px-3 py-2.5 text-sas-text mt-1 tap-target">
+                        <option value="standard" {% if member.membership_tier == 'standard' %}selected{% endif %}>Standard</option>
+                        <option value="premium" {% if member.membership_tier == 'premium' %}selected{% endif %}>Premium</option>
+                        <option value="vip" {% if member.membership_tier == 'vip' %}selected{% endif %}>VIP</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-xs text-sas-muted font-semibold uppercase tracking-wide">Make</label>
+                    <input type="text" name="vehicle_make" value="{{ member.vehicle_make or '' }}" class="w-full bg-sas-bg border border-sas-border rounded-xl px-3 py-2.5 text-sas-text mt-1 tap-target">
+                </div>
+                <div>
+                    <label class="text-xs text-sas-muted font-semibold uppercase tracking-wide">Model</label>
+                    <input type="text" name="vehicle_model" value="{{ member.vehicle_model or '' }}" class="w-full bg-sas-bg border border-sas-border rounded-xl px-3 py-2.5 text-sas-text mt-1 tap-target">
+                </div>
+                <div>
+                    <label class="text-xs text-sas-muted font-semibold uppercase tracking-wide">Plate</label>
+                    <input type="text" name="license_plate" value="{{ member.license_plate or '' }}" class="w-full bg-sas-bg border border-sas-border rounded-xl px-3 py-2.5 text-sas-text mt-1 tap-target">
+                </div>
+                <div>
+                    <label class="text-xs text-sas-muted font-semibold uppercase tracking-wide">Vehicle Type</label>
+                    <select name="vehicle_type" class="w-full bg-sas-bg border border-sas-border rounded-xl px-3 py-2.5 text-sas-text mt-1 tap-target">
+                        <option value="sedan" {% if member.vehicle_type == 'sedan' %}selected{% endif %}>Sedan</option>
+                        <option value="suv" {% if member.vehicle_type == 'suv' %}selected{% endif %}>SUV & Van</option>
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label class="text-xs text-sas-muted font-semibold uppercase tracking-wide">Notes</label>
+                <textarea name="notes" class="w-full bg-sas-bg border border-sas-border rounded-xl px-3 py-2.5 text-sas-text mt-1 tap-target" rows="2">{{ member.notes or '' }}</textarea>
+            </div>
+            <input type="hidden" name="vehicle_year" value="{{ member.vehicle_year or '' }}">
+            <input type="hidden" name="vehicle_color" value="{{ member.vehicle_color or '' }}">
+            <button type="submit" class="btn-primary w-full tap-target">Save Changes</button>
+        </form>
+    </div>
+
+    <!-- Vehicle Card -->
+    {% if member.vehicle_make or member.license_plate %}
+    <div class="card p-4 mb-5">
+        <h2 class="text-xs font-bold text-sas-muted uppercase tracking-wider mb-3">Vehicle</h2>
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-sas-bg to-gray-200 flex items-center justify-center shrink-0">
+                <svg class="w-6 h-6 text-sas-steel" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 17h.01M16 17h.01M3 11l1.5-5A2 2 0 016.4 4.5h11.2a2 2 0 011.9 1.5L21 11M3 11v6a1 1 0 001 1h1m16-7v6a1 1 0 01-1 1h-1M3 11h18"/></svg>
+            </div>
+            <div class="flex-1">
+                <div class="text-sm font-bold text-sas-navy">
+                    {{ member.vehicle_year or '' }} {{ member.vehicle_color or '' }} {{ member.vehicle_make or '' }} {{ member.vehicle_model or '' }}
+                </div>
+                <div class="flex items-center gap-3 mt-1 text-xs text-sas-muted">
+                    {% if member.vehicle_type %}
+                    <span class="uppercase font-semibold">{{ member.vehicle_type }}</span>
+                    {% endif %}
+                    {% if member.license_plate %}
+                    <span class="bg-sas-navy text-white px-2 py-0.5 rounded font-mono font-bold tracking-wider text-[11px]">{{ member.license_plate }}</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Portal Access (PIN) -->
+    <div class="card p-4 mb-5" x-data="{ confirmReset: false }">
+        <h2 class="text-xs font-bold text-sas-muted uppercase tracking-wider mb-3">Member Portal Access</h2>
+        <div class="flex items-center justify-between">
+            <div class="text-sm">
+                {% if member.pin_hash %}
+                <span class="inline-flex items-center gap-1.5 text-emerald-600 font-semibold">
+                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+                    PIN set — portal login enabled
+                </span>
+                {% if member.last_login %}
+                <div class="text-xs text-sas-muted mt-1">Last login: {{ member.last_login.strftime('%b %d, %Y at %I:%M %p') }}</div>
+                {% endif %}
+                {% else %}
+                <span class="inline-flex items-center gap-1.5 text-sas-muted font-medium">
+                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd"/></svg>
+                    No PIN — portal access disabled
+                </span>
+                {% endif %}
+            </div>
+            <div class="flex gap-2">
+                <form method="POST" action="/members/{{ member.id }}/generate-pin">
+                    <button type="submit" class="btn-glass text-xs py-2 px-3 tap-target">
+                        {% if member.pin_hash %}Regenerate PIN{% else %}Generate PIN{% endif %}
+                    </button>
+                </form>
+                {% if member.pin_hash %}
+                <button @click="confirmReset = true" x-show="!confirmReset"
+                    class="text-xs text-red-400 hover:text-red-600 font-semibold py-2 px-2 tap-target transition">
+                    Reset
+                </button>
+                <form x-show="confirmReset" x-transition method="POST" action="/members/{{ member.id }}/reset-pin" class="flex items-center gap-1">
+                    <span class="text-xs text-red-500 font-medium">Sure?</span>
+                    <button type="submit" class="text-xs text-red-600 font-bold py-1 px-2 bg-red-50 rounded-lg hover:bg-red-100 transition">Yes</button>
+                    <button type="button" @click="confirmReset = false" class="text-xs text-sas-muted font-medium py-1 px-2">No</button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Visit History -->
+    <div class="flex items-center justify-between mb-3">
+        <h2 class="text-sm font-bold text-sas-muted uppercase tracking-wider">Visit History ({{ tickets|length }})</h2>
+    </div>
+    <div class="space-y-2">
+        {% for t in tickets %}
+        <div class="card overflow-hidden" x-data="{ open: false }">
+            <!-- Clickable header -->
+            <div class="p-4 cursor-pointer hover:bg-gray-50/50 transition" @click="open = !open">
+                <div class="flex items-center gap-3">
+                    <div class="status-{{ t.status }} px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wide shrink-0">
+                        {{ t.status | replace('_', ' ') }}
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="text-sm font-bold text-sas-navy">{{ t.service_name }}</div>
+                        <div class="text-xs text-sas-muted mt-0.5 flex flex-wrap gap-x-2">
+                            <span>{{ t.queued_at.strftime('%b %d, %Y at %I:%M %p') if t.queued_at else '' }}</span>
+                            {% if t.staff_name %}<span>&middot; {{ t.staff_name }}</span>{% endif %}
+                        </div>
+                    </div>
+                    <div class="text-base font-extrabold text-sas-navy shrink-0">${{ "%.0f"|format(t.service_price) }}</div>
+                    <svg class="w-4 h-4 text-sas-muted shrink-0 transition-transform duration-200" :class="open && 'rotate-180'"
+                        fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- Expanded details -->
+            <div x-show="open" x-collapse class="border-t border-gray-100 bg-gray-50/50 px-4 py-3">
+                <div class="grid grid-cols-2 gap-x-6 gap-y-2 text-sm">
+                    <div>
+                        <span class="text-xs text-sas-muted uppercase font-semibold">Service</span>
+                        <div class="font-semibold text-sas-navy">{{ t.service_name }}</div>
+                    </div>
+                    <div>
+                        <span class="text-xs text-sas-muted uppercase font-semibold">Staff</span>
+                        <div class="font-semibold text-sas-navy">{{ t.staff_name or 'Unassigned' }}</div>
+                    </div>
+                    <div>
+                        <span class="text-xs text-sas-muted uppercase font-semibold">Price</span>
+                        <div class="font-bold text-emerald-600">${{ "%.0f"|format(t.service_price) }}{% if t.tips and t.tips|float > 0 %} <span class="text-xs font-medium text-sas-muted">+ ${{ "%.0f"|format(t.tips) }} tip</span>{% endif %}</div>
+                    </div>
+                    <div>
+                        <span class="text-xs text-sas-muted uppercase font-semibold">Queued</span>
+                        <div class="font-medium text-sas-navy">{{ t.queued_at.strftime('%b %d, %Y at %I:%M %p') if t.queued_at else 'N/A' }}</div>
+                    </div>
+                    {% if t.completed_at %}
+                    <div>
+                        <span class="text-xs text-sas-muted uppercase font-semibold">Completed</span>
+                        <div class="font-medium text-sas-navy">{{ t.completed_at.strftime('%b %d, %Y at %I:%M %p') }}</div>
+                    </div>
+                    {% endif %}
+                    {% if t.additional_requests %}
+                    <div class="col-span-2">
+                        <span class="text-xs text-sas-muted uppercase font-semibold">Additional Requests</span>
+                        <div class="font-medium text-sas-navy">{{ t.additional_requests }}</div>
+                    </div>
+                    {% endif %}
+                    {% if t.notes %}
+                    <div class="col-span-2">
+                        <span class="text-xs text-sas-muted uppercase font-semibold">Notes</span>
+                        <div class="font-medium text-sas-navy text-xs mt-0.5">{{ t.notes }}</div>
+                    </div>
+                    {% endif %}
+                    {% if t.photo_url %}
+                    <div class="col-span-2">
+                        <span class="text-xs text-sas-muted uppercase font-semibold">Photo</span>
+                        <img src="{{ t.photo_url }}" alt="Ticket photo" class="mt-1 rounded-xl max-h-48 object-cover border border-sas-border">
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+
+        {% if not tickets %}
+        <div class="card p-8 text-center">
+            <div class="text-sas-muted font-medium text-sm">No visits yet.</div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

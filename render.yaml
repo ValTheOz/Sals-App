@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: sas-detail-shine
+    runtime: python
+    plan: starter
+    region: oregon
+    buildCommand: pip install -r requirements.txt
+    # No --preload: each worker imports app.py after fork so it builds its OWN
+    # psycopg2 pool. Sharing pool connections across forked workers corrupts them.
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 2 --timeout 60
+    healthCheckPath: /m/login
+    envVars:
+      - key: SAS_DATABASE_URL      # transaction-mode pooler string (port 6543). Set in dashboard.
+        sync: false
+      - key: SAS_SECRET_KEY        # Flask session signing key
+        generateValue: true
+      - key: PYTHON_VERSION
+        value: "3.10.6"
+      # SAS_ENABLE_DEMO intentionally NOT set → /m/demo returns 404 in prod.

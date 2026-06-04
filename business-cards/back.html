@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Sal's Detailed Shine — Back</title>
+<style>
+  :root {
+    --navy: #0A1F3D;
+    --navy-deep: #061528;
+    --navy-mid: #0E2748;
+    --steel-blue: #B8D4E8;
+    --chrome-light: #EAF1F8;
+    --chrome-mid: #9FB7CC;
+    --accent: #6FA3C7;
+    --accent-soft: #4A7BA0;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    background: #1a1a1a;
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    padding: 80px 40px;
+    display: flex;
+    justify-content: center;
+  }
+
+  /* 1050 x 600 px = 3.5" x 2" @ 300 DPI */
+  .card {
+    width: 1050px;
+    height: 600px;
+    background:
+      radial-gradient(ellipse at top right, rgba(111,163,199,0.12) 0%, transparent 50%),
+      radial-gradient(ellipse at bottom left, rgba(184,212,232,0.08) 0%, transparent 50%),
+      linear-gradient(135deg, var(--navy) 0%, var(--navy-deep) 100%);
+    position: relative;
+    overflow: hidden;
+    border-radius: 12px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    padding: 64px 72px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  /* Subtle dot grid texture for futuristic feel */
+  .card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(circle, rgba(184,212,232,0.06) 1px, transparent 1px);
+    background-size: 24px 24px;
+    pointer-events: none;
+  }
+
+  /* Diagonal chrome accent — top right corner */
+  .corner-accent {
+    position: absolute;
+    top: -40px;
+    right: -40px;
+    width: 240px;
+    height: 240px;
+    background: linear-gradient(135deg, transparent 50%, rgba(184,212,232,0.08) 50%, rgba(184,212,232,0.02) 100%);
+    pointer-events: none;
+  }
+
+  /* Bottom-left subtle line accent */
+  .frame-line {
+    position: absolute;
+    bottom: 28px;
+    left: 72px;
+    width: 80px;
+    height: 1px;
+    background: linear-gradient(to right, var(--chrome-light), transparent);
+    opacity: 0.5;
+  }
+
+  /* ---- TOP SECTION ---- */
+  .top {
+    position: relative;
+    z-index: 2;
+  }
+
+  .badge-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+
+  /* Mini logo mark — SVG of the car arch */
+  .mark {
+    width: 56px;
+    height: 56px;
+    flex-shrink: 0;
+  }
+
+  .badge-text {
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    font-weight: 500;
+  }
+
+  .vertical-divider {
+    width: 1px;
+    height: 18px;
+    background: var(--accent-soft);
+    opacity: 0.6;
+  }
+
+  .headline {
+    font-family: 'Georgia', 'Times New Roman', serif;
+    font-size: 52px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    white-space: nowrap;
+    background: linear-gradient(180deg,
+      var(--chrome-light) 0%,
+      #ffffff 35%,
+      var(--chrome-mid) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    line-height: 1.05;
+    margin-bottom: 18px;
+  }
+
+  /* Chrome accent line under headline */
+  .accent-line {
+    width: 280px;
+    height: 1px;
+    background: linear-gradient(to right,
+      var(--chrome-light) 0%,
+      var(--chrome-mid) 60%,
+      transparent 100%);
+    margin-bottom: 18px;
+    box-shadow: 0 1px 0 rgba(184,212,232,0.15);
+  }
+
+  .tagline {
+    font-size: 22px;
+    color: var(--steel-blue);
+    letter-spacing: 0.5px;
+    font-weight: 300;
+    line-height: 1.3;
+    margin-bottom: 8px;
+  }
+
+  .services {
+    font-size: 13px;
+    color: var(--accent);
+    letter-spacing: 3.5px;
+    font-weight: 400;
+    text-transform: uppercase;
+  }
+
+  /* ---- BOTTOM SECTION ---- */
+  .bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    position: relative;
+    z-index: 2;
+  }
+
+  .bottom-left {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .label {
+    font-size: 10px;
+    color: var(--accent);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    font-weight: 500;
+    margin-bottom: 6px;
+  }
+
+  .location {
+    font-size: 14px;
+    color: var(--chrome-mid);
+    letter-spacing: 1.5px;
+    font-weight: 400;
+    text-transform: uppercase;
+  }
+
+  .contact-info {
+    text-align: right;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .contact-line {
+    font-size: 19px;
+    color: var(--chrome-light);
+    font-weight: 300;
+    line-height: 1.5;
+    letter-spacing: 0.3px;
+  }
+
+  .contact-line.phone {
+    font-weight: 400;
+    color: #ffffff;
+  }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="corner-accent"></div>
+  <div class="frame-line"></div>
+
+  <div class="top">
+    <div class="badge-row">
+      <!-- Inline SVG: simplified car arch mark matching front logo -->
+      <svg class="mark" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <!-- Arc -->
+        <path d="M 15 55 Q 50 15 85 55" stroke="#B8D4E8" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <!-- Dashed inner arc -->
+        <path d="M 25 55 Q 50 28 75 55" stroke="#B8D4E8" stroke-width="1.5" fill="none" stroke-dasharray="2 4" stroke-linecap="round" opacity="0.7"/>
+        <!-- Star top-left -->
+        <path d="M 20 38 L 21 41 L 24 42 L 21 43 L 20 46 L 19 43 L 16 42 L 19 41 Z" fill="#EAF1F8"/>
+        <!-- Star top-right -->
+        <path d="M 80 38 L 81 41 L 84 42 L 81 43 L 80 46 L 79 43 L 76 42 L 79 41 Z" fill="#EAF1F8"/>
+        <!-- Car body -->
+        <rect x="28" y="55" width="44" height="22" rx="4" fill="#1F3A5C" stroke="#B8D4E8" stroke-width="1.2"/>
+        <!-- Grille -->
+        <rect x="42" y="62" width="16" height="10" fill="#0A1F3D" stroke="#B8D4E8" stroke-width="0.8"/>
+        <line x1="44" y1="62" x2="44" y2="72" stroke="#9FB7CC" stroke-width="0.5"/>
+        <line x1="46" y1="62" x2="46" y2="72" stroke="#9FB7CC" stroke-width="0.5"/>
+        <line x1="48" y1="62" x2="48" y2="72" stroke="#9FB7CC" stroke-width="0.5"/>
+        <line x1="50" y1="62" x2="50" y2="72" stroke="#9FB7CC" stroke-width="0.5"/>
+        <line x1="52" y1="62" x2="52" y2="72" stroke="#9FB7CC" stroke-width="0.5"/>
+        <line x1="54" y1="62" x2="54" y2="72" stroke="#9FB7CC" stroke-width="0.5"/>
+        <line x1="56" y1="62" x2="56" y2="72" stroke="#9FB7CC" stroke-width="0.5"/>
+        <!-- Headlights -->
+        <rect x="32" y="64" width="6" height="3" rx="1" fill="#EAF1F8"/>
+        <rect x="62" y="64" width="6" height="3" rx="1" fill="#EAF1F8"/>
+      </svg>
+
+      <div class="badge-text">Mobile Detailing</div>
+      <div class="vertical-divider"></div>
+      <div class="badge-text">Los Angeles</div>
+    </div>
+
+    <div class="headline">SAL'S DETAILED SHINE</div>
+    <div class="accent-line"></div>
+    <div class="tagline">Premium Mobile Auto Care</div>
+    <div class="services">Interior Detailing &nbsp;·&nbsp; Exterior Wash &nbsp;·&nbsp; Wax Protection</div>
+  </div>
+
+  <div class="bottom">
+    <div class="bottom-left">
+      <div class="label">Mobile Service</div>
+      <div class="location">We Come To You</div>
+    </div>
+
+    <div class="contact-info">
+      <div class="label">Contact</div>
+      <div class="contact-line phone">+1 (424) 443-0027</div>
+      <div class="contact-line">SalsDetailedShine@gmail.com</div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

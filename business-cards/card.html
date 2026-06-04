@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Sal's Detailed Shine — Business Card</title>
+<style>
+  /* Print spec: 3.5 x 2 inches @ 300 DPI = 1050 x 600 px (with 0.125" bleed: 1125 x 675) */
+  :root {
+    --navy: #0A1F3D;
+    --navy-deep: #061629;
+    --steel-blue: #B8D4E8;
+    --chrome-light: #E8F0F7;
+    --chrome-mid: #A3BBD1;
+    --accent: #6FA3C7;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    background: #1a1a1a;
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    padding: 60px 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 60px;
+    align-items: center;
+  }
+
+  .card-label {
+    color: #888;
+    font-size: 14px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  /* Card dimensions — 1050 x 600 px = 3.5" x 2" @ 300 DPI */
+  .card {
+    width: 1050px;
+    height: 600px;
+    background: linear-gradient(135deg, var(--navy) 0%, var(--navy-deep) 100%);
+    position: relative;
+    overflow: hidden;
+    border-radius: 12px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  }
+
+  /* ============ FRONT ============ */
+  .card-front {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .card-front .logo-wrap {
+    text-align: center;
+    position: relative;
+  }
+
+  /* Decorative arc above car */
+  .arc {
+    width: 480px;
+    height: 90px;
+    margin: 0 auto;
+    position: relative;
+  }
+
+  .arc::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at center top, transparent 60%, var(--steel-blue) 60%, var(--steel-blue) 62%, transparent 62%);
+    mask: linear-gradient(to bottom, black 0%, black 50%, transparent 50%);
+    -webkit-mask: linear-gradient(to bottom, black 0%, black 50%, transparent 50%);
+  }
+
+  .arc-dots {
+    position: absolute;
+    top: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 320px;
+    height: 4px;
+    background-image: repeating-linear-gradient(to right, var(--steel-blue) 0 6px, transparent 6px 14px);
+    border-radius: 50%;
+    opacity: 0.9;
+    transform: translateX(-50%) rotate(0deg);
+  }
+
+  /* Star sparkles */
+  .star {
+    position: absolute;
+    color: var(--chrome-light);
+    font-size: 18px;
+    text-shadow: 0 0 8px rgba(184,212,232,0.6);
+  }
+  .star-1 { top: 10px; left: 80px; }
+  .star-2 { top: 10px; right: 80px; }
+
+  /* Car silhouette with chrome grille */
+  .car {
+    width: 360px;
+    height: 180px;
+    margin: -20px auto 0;
+    position: relative;
+    background: linear-gradient(180deg, #2a4870 0%, #15294a 100%);
+    border-radius: 30px 30px 8px 8px;
+    box-shadow:
+      inset 0 -8px 16px rgba(0,0,0,0.5),
+      inset 0 4px 8px rgba(184,212,232,0.15);
+  }
+
+  .windshield {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 200px;
+    height: 50px;
+    background: linear-gradient(180deg, #061629 0%, #15294a 100%);
+    border-radius: 24px 24px 4px 4px;
+    border-top: 2px solid var(--chrome-mid);
+  }
+
+  .center-line {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 2px;
+    height: 100%;
+    background: linear-gradient(180deg, var(--chrome-light), transparent);
+    opacity: 0.5;
+  }
+
+  .grille {
+    position: absolute;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 180px;
+    height: 60px;
+    background: var(--navy-deep);
+    border: 2px solid var(--chrome-light);
+    border-radius: 6px;
+    background-image: repeating-linear-gradient(
+      to right,
+      var(--chrome-mid) 0 2px,
+      transparent 2px 10px
+    );
+  }
+
+  .headlight {
+    position: absolute;
+    bottom: 35px;
+    width: 50px;
+    height: 24px;
+    background: linear-gradient(180deg, var(--chrome-light), var(--chrome-mid));
+    border-radius: 6px;
+    box-shadow: 0 0 12px rgba(184,212,232,0.6);
+  }
+  .headlight-l { left: 30px; }
+  .headlight-r { right: 30px; }
+
+  /* Spray nozzles on each side */
+  .spray {
+    position: absolute;
+    bottom: 20px;
+    width: 80px;
+    height: 80px;
+  }
+  .spray-l { left: -40px; transform: scaleX(-1); }
+  .spray-r { right: -40px; }
+
+  .spray-fan {
+    position: absolute;
+    bottom: 20px;
+    left: 30px;
+    width: 60px;
+    height: 40px;
+    background: conic-gradient(from 200deg at 0% 100%,
+      transparent 0deg,
+      transparent 30deg,
+      var(--steel-blue) 30deg,
+      var(--steel-blue) 35deg,
+      transparent 35deg,
+      transparent 40deg,
+      var(--steel-blue) 40deg,
+      var(--steel-blue) 45deg,
+      transparent 45deg,
+      transparent 50deg,
+      var(--steel-blue) 50deg,
+      var(--steel-blue) 55deg,
+      transparent 55deg);
+    opacity: 0.7;
+  }
+
+  .spray-nozzle {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 24px;
+    height: 36px;
+    background: linear-gradient(180deg, var(--chrome-mid), var(--navy-deep));
+    border-radius: 6px;
+    border: 1px solid var(--chrome-light);
+  }
+
+  /* Brand name */
+  .brand {
+    margin-top: 30px;
+    font-family: 'Georgia', 'Times New Roman', serif;
+    font-size: 96px;
+    font-weight: 700;
+    letter-spacing: 4px;
+    background: linear-gradient(180deg,
+      var(--chrome-light) 0%,
+      #ffffff 30%,
+      var(--chrome-mid) 60%,
+      var(--chrome-light) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: 0 4px 12px rgba(184,212,232,0.2);
+    line-height: 1;
+  }
+
+  .tagline-front {
+    margin-top: 8px;
+    font-family: 'Helvetica Neue', sans-serif;
+    font-size: 22px;
+    font-weight: 300;
+    letter-spacing: 8px;
+    color: var(--chrome-light);
+    text-transform: uppercase;
+  }
+
+  /* ============ BACK ============ */
+  .card-back {
+    padding: 50px 60px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+  }
+
+  /* Subtle chrome accent line */
+  .accent-line {
+    position: absolute;
+    top: 50%;
+    left: 60px;
+    right: 60px;
+    height: 1px;
+    background: linear-gradient(to right,
+      transparent 0%,
+      var(--chrome-mid) 20%,
+      var(--chrome-light) 50%,
+      var(--chrome-mid) 80%,
+      transparent 100%);
+    opacity: 0.5;
+  }
+
+  .back-top {
+    text-align: left;
+  }
+
+  .mini-logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .mini-arc {
+    width: 56px;
+    height: 28px;
+    border: 2px solid var(--steel-blue);
+    border-bottom: none;
+    border-radius: 56px 56px 0 0;
+    position: relative;
+  }
+
+  .mini-arc::after {
+    content: "";
+    position: absolute;
+    bottom: -3px;
+    left: 8px;
+    right: 8px;
+    height: 14px;
+    background: linear-gradient(180deg, var(--chrome-mid), var(--navy-deep));
+    border-radius: 8px 8px 2px 2px;
+    border-top: 1px solid var(--chrome-light);
+  }
+
+  .back-headline {
+    font-family: 'Georgia', serif;
+    font-size: 56px;
+    font-weight: 700;
+    letter-spacing: 6px;
+    background: linear-gradient(180deg,
+      var(--chrome-light) 0%,
+      #ffffff 40%,
+      var(--chrome-mid) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    line-height: 1.1;
+  }
+
+  .back-tagline {
+    margin-top: 16px;
+    font-size: 22px;
+    color: var(--steel-blue);
+    letter-spacing: 1px;
+    font-weight: 300;
+  }
+
+  .back-services {
+    margin-top: 8px;
+    font-size: 16px;
+    color: var(--accent);
+    letter-spacing: 2px;
+    font-weight: 300;
+    text-transform: uppercase;
+  }
+
+  .back-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-top: auto;
+  }
+
+  .contact-label {
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    font-weight: 400;
+  }
+
+  .contact-info {
+    text-align: right;
+  }
+
+  .contact-line {
+    font-size: 20px;
+    color: var(--chrome-light);
+    font-weight: 400;
+    line-height: 1.5;
+    letter-spacing: 0.5px;
+  }
+
+  .left-mark {
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+  }
+</style>
+</head>
+<body>
+
+<!-- FRONT -->
+<div>
+  <div class="card-label">Front</div>
+  <div class="card card-front">
+    <div class="logo-wrap">
+      <div class="arc">
+        <div class="arc-dots"></div>
+        <span class="star star-1">✦</span>
+        <span class="star star-2">✦</span>
+      </div>
+      <div class="car">
+        <div class="windshield"></div>
+        <div class="center-line"></div>
+        <div class="headlight headlight-l"></div>
+        <div class="headlight headlight-r"></div>
+        <div class="grille"></div>
+      </div>
+      <div class="brand">SAL'S</div>
+      <div class="tagline-front">Detailed Shine</div>
+    </div>
+  </div>
+</div>
+
+<!-- BACK -->
+<div>
+  <div class="card-label">Back</div>
+  <div class="card card-back">
+    <div class="accent-line"></div>
+
+    <div class="back-top">
+      <div class="mini-logo">
+        <div class="mini-arc"></div>
+      </div>
+      <div class="back-headline">SAL'S DETAILED SHINE</div>
+      <div class="back-tagline">Premium Auto Care for Club Members</div>
+      <div class="back-services">Interior Detailing · Exterior Wash · Wax Protection</div>
+    </div>
+
+    <div class="back-bottom">
+      <div class="left-mark">Brentwood Country Club</div>
+      <div class="contact-info">
+        <div class="contact-label">Contact</div>
+        <div class="contact-line">+1 (424) 443-0027</div>
+        <div class="contact-line">SalsDetailedShine@gmail.com</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

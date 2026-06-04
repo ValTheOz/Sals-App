@@ -1,0 +1,39 @@
+{% extends "member/base.html" %}
+{% block title %}My QR — SAL'S{% endblock %}
+
+{% block content %}
+<a href="/m/" class="text-sas-muted text-xs font-medium">&larr; Back</a>
+<h1 class="text-xl font-black text-sas-navy mt-2 mb-5">My QR Code</h1>
+
+<div class="card p-6 text-center">
+    <div class="inline-block bg-white p-4 rounded-2xl shadow-lg mb-4">
+        <img src="/m/api/qr/{{ member.member_ref }}.png" alt="QR Code"
+             class="w-48 h-48 mx-auto" loading="lazy">
+    </div>
+
+    <div class="text-2xl font-black text-sas-navy mb-1">{{ member.member_ref }}</div>
+    <div class="text-sas-muted text-sm font-medium">{{ member.full_name }}</div>
+    <div class="text-sas-muted text-xs mt-0.5">{{ member.membership_tier|title }} Member</div>
+
+    <div class="mt-5 text-xs text-sas-muted">
+        Show this QR code at the front desk for instant check-in
+    </div>
+</div>
+
+{% if member.vehicle_make %}
+<div class="card p-4 mt-4">
+    <div class="flex items-center gap-3">
+        <div class="text-2xl">{% if member.vehicle_type == 'suv' %}&#x1F699;{% else %}&#x1F697;{% endif %}</div>
+        <div>
+            <div class="font-bold text-sas-navy text-sm">
+                {{ member.vehicle_year or '' }} {{ member.vehicle_color or '' }}
+                {{ member.vehicle_make }} {{ member.vehicle_model }}
+            </div>
+            {% if member.license_plate %}
+            <div class="text-xs text-sas-muted">{{ member.license_plate }}</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

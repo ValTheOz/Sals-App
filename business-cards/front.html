@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Sal's Detailed Shine — Front</title>
+<style>
+  :root {
+    --navy: #0A1F3D;
+    --navy-deep: #061528;
+    --steel-blue: #B8D4E8;
+    --chrome-light: #EAF1F8;
+    --chrome-mid: #9FB7CC;
+    --accent: #6FA3C7;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    background: #1a1a1a;
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    padding: 80px 40px;
+    display: flex;
+    justify-content: center;
+  }
+
+  /* 1050 x 600 px = 3.5" x 2" @ 300 DPI */
+  .card {
+    width: 1050px;
+    height: 600px;
+    background:
+      radial-gradient(ellipse at top right, rgba(111,163,199,0.12) 0%, transparent 50%),
+      radial-gradient(ellipse at bottom left, rgba(184,212,232,0.08) 0%, transparent 50%),
+      linear-gradient(135deg, var(--navy) 0%, var(--navy-deep) 100%);
+    position: relative;
+    overflow: hidden;
+    border-radius: 12px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Subtle dot grid (same as back) */
+  .card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(circle, rgba(184,212,232,0.06) 1px, transparent 1px);
+    background-size: 24px 24px;
+    pointer-events: none;
+  }
+
+  /* Diagonal chrome accent — matches back */
+  .corner-accent {
+    position: absolute;
+    top: -40px;
+    right: -40px;
+    width: 240px;
+    height: 240px;
+    background: linear-gradient(135deg, transparent 50%, rgba(184,212,232,0.08) 50%, rgba(184,212,232,0.02) 100%);
+    pointer-events: none;
+  }
+
+  .frame-line-bl {
+    position: absolute;
+    bottom: 28px;
+    left: 56px;
+    width: 80px;
+    height: 1px;
+    background: linear-gradient(to right, var(--chrome-light), transparent);
+    opacity: 0.5;
+  }
+
+  .frame-line-tr {
+    position: absolute;
+    top: 28px;
+    right: 56px;
+    width: 80px;
+    height: 1px;
+    background: linear-gradient(to left, var(--chrome-light), transparent);
+    opacity: 0.5;
+  }
+
+  .logo-stack {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    margin-top: -10px;
+  }
+
+  .car-illustration {
+    width: 620px;
+    height: 320px;
+    margin-bottom: -8px;
+    filter: drop-shadow(0 4px 20px rgba(184,212,232,0.2));
+  }
+
+  .brand {
+    font-family: 'Georgia', 'Times New Roman', serif;
+    font-size: 96px;
+    font-weight: 700;
+    letter-spacing: 6px;
+    background: linear-gradient(180deg,
+      var(--chrome-light) 0%,
+      #ffffff 30%,
+      var(--chrome-mid) 70%,
+      var(--chrome-light) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    line-height: 0.9;
+    text-shadow: 0 4px 12px rgba(184,212,232,0.15);
+  }
+
+  .tagline {
+    font-family: 'Helvetica Neue', sans-serif;
+    font-size: 18px;
+    font-weight: 300;
+    letter-spacing: 12px;
+    color: var(--chrome-light);
+    text-transform: uppercase;
+    margin-top: -4px;
+  }
+
+  /* Side accents */
+  .tagline-row {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .tagline-row .accent-bar {
+    width: 36px;
+    height: 1px;
+    background: linear-gradient(to right, transparent, var(--chrome-mid));
+    opacity: 0.6;
+  }
+
+  .tagline-row .accent-bar.right {
+    background: linear-gradient(to left, transparent, var(--chrome-mid));
+  }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="corner-accent"></div>
+  <div class="frame-line-bl"></div>
+  <div class="frame-line-tr"></div>
+
+  <div class="logo-stack">
+    <!-- Car illustration: arch + dashed inner arc + stars + car body + grille + sprays -->
+    <svg class="car-illustration" viewBox="0 0 460 240" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="carBody" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#2B4A70"/>
+          <stop offset="100%" stop-color="#0F2B4D"/>
+        </linearGradient>
+        <linearGradient id="chromeGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#EAF1F8"/>
+          <stop offset="100%" stop-color="#9FB7CC"/>
+        </linearGradient>
+        <linearGradient id="headlight" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#FFFFFF"/>
+          <stop offset="100%" stop-color="#9FB7CC"/>
+        </linearGradient>
+        <radialGradient id="glow">
+          <stop offset="0%" stop-color="rgba(184,212,232,0.5)"/>
+          <stop offset="100%" stop-color="rgba(184,212,232,0)"/>
+        </radialGradient>
+      </defs>
+
+      <!-- Outer arc (solid) -->
+      <path d="M 80 110 Q 230 25 380 110" stroke="#B8D4E8" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+
+      <!-- Inner arc (dashed) -->
+      <path d="M 110 110 Q 230 50 350 110" stroke="#B8D4E8" stroke-width="1.5" fill="none" stroke-dasharray="3 5" stroke-linecap="round" opacity="0.75"/>
+
+      <!-- Star top-left -->
+      <path d="M 95 80 L 97 86 L 103 88 L 97 90 L 95 96 L 93 90 L 87 88 L 93 86 Z" fill="#EAF1F8"/>
+      <!-- Star top-right -->
+      <path d="M 365 80 L 367 86 L 373 88 L 367 90 L 365 96 L 363 90 L 357 88 L 363 86 Z" fill="#EAF1F8"/>
+
+      <!-- Subtle headlight glow halos -->
+      <ellipse cx="142" cy="178" rx="34" ry="18" fill="url(#glow)" opacity="0.7"/>
+      <ellipse cx="318" cy="178" rx="34" ry="18" fill="url(#glow)" opacity="0.7"/>
+
+      <!-- Car body main shape -->
+      <path d="M 130 115
+               Q 165 95 230 95
+               Q 295 95 330 115
+               L 345 175
+               Q 345 195 325 195
+               L 135 195
+               Q 115 195 115 175 Z"
+            fill="url(#carBody)" stroke="#B8D4E8" stroke-width="1.5"/>
+
+      <!-- Windshield -->
+      <path d="M 162 115
+               Q 175 102 230 102
+               Q 285 102 298 115
+               L 290 145
+               L 170 145 Z"
+            fill="#061528" stroke="#9FB7CC" stroke-width="1"/>
+
+      <!-- Center vertical line on windshield/hood -->
+      <line x1="230" y1="102" x2="230" y2="195" stroke="#9FB7CC" stroke-width="0.8" opacity="0.7"/>
+
+      <!-- Grille (chrome bars) -->
+      <rect x="200" y="155" width="60" height="32" rx="3" fill="#0A1F3D" stroke="#EAF1F8" stroke-width="1.2"/>
+      <line x1="204" y1="158" x2="204" y2="184" stroke="#9FB7CC" stroke-width="0.9"/>
+      <line x1="208" y1="158" x2="208" y2="184" stroke="#9FB7CC" stroke-width="0.9"/>
+      <line x1="212" y1="158" x2="212" y2="184" stroke="#9FB7CC" stroke-width="0.9"/>
+      <line x1="216" y1="158" x2="216" y2="184" stroke="#9FB7CC" stroke-width="0.9"/>
+      <line x1="220" y1="158" x2="220" y2="184" stroke="#9FB7CC" stroke-width="0.9"/>
+      <line x1="224" y1="158" x2="224" y2="184" stroke="#9FB7CC" stroke-width="0.9"/>
+      <line x1="228" y1="158" x2="228" y2="184" stroke="#9FB7CC" stroke-width="0.9"/>
+      <line x1="232" y1="158" x2="232" y2="184" stroke="#9FB7CC" stroke-width="0.9"/>
+      <line x1="236" y1="158" x2="236" y2="184" stroke="#9FB7CC" stroke-width="0.9"/>
+      <line x1="240" y1="158" x2="240" y2="184" stroke="#9FB7CC" stroke-width="0.9"/>
+      <line x1="244" y1="158" x2="244" y2="184" stroke="#9FB7CC" stroke-width="0.9"/>
+      <line x1="248" y1="158" x2="248" y2="184" stroke="#9FB7CC" stroke-width="0.9"/>
+      <line x1="252" y1="158" x2="252" y2="184" stroke="#9FB7CC" stroke-width="0.9"/>
+      <line x1="256" y1="158" x2="256" y2="184" stroke="#9FB7CC" stroke-width="0.9"/>
+
+      <!-- Headlights -->
+      <rect x="138" y="158" width="36" height="14" rx="3" fill="url(#headlight)"/>
+      <rect x="286" y="158" width="36" height="14" rx="3" fill="url(#headlight)"/>
+
+      <!-- Bumper accent line -->
+      <line x1="135" y1="190" x2="325" y2="190" stroke="#9FB7CC" stroke-width="0.8" opacity="0.6"/>
+
+      <!-- Spray nozzle LEFT (pressure washer wand) -->
+      <g transform="translate(50, 165)">
+        <!-- wand body (long shaft) -->
+        <rect x="22" y="6" width="36" height="6" rx="2" fill="url(#carBody)" stroke="#9FB7CC" stroke-width="1"/>
+        <!-- nozzle head/tip -->
+        <rect x="14" y="3" width="14" height="12" rx="2" fill="#9FB7CC" stroke="#EAF1F8" stroke-width="0.8"/>
+        <!-- trigger handle pointing down -->
+        <path d="M 50 12 L 56 30 L 50 30 L 46 14 Z" fill="url(#carBody)" stroke="#9FB7CC" stroke-width="1"/>
+        <!-- spray fan emanating from tip going LEFT -->
+        <g opacity="0.95">
+          <!-- main fan rays -->
+          <path d="M 14 9 L -18 -8" stroke="#B8D4E8" stroke-width="1.3" stroke-linecap="round" opacity="0.4"/>
+          <path d="M 14 9 L -22 -2" stroke="#B8D4E8" stroke-width="1.5" stroke-linecap="round" opacity="0.6"/>
+          <path d="M 14 9 L -24 5" stroke="#EAF1F8" stroke-width="1.6" stroke-linecap="round" opacity="0.85"/>
+          <path d="M 14 9 L -25 9" stroke="#EAF1F8" stroke-width="1.6" stroke-linecap="round"/>
+          <path d="M 14 9 L -24 13" stroke="#EAF1F8" stroke-width="1.6" stroke-linecap="round" opacity="0.85"/>
+          <path d="M 14 9 L -22 20" stroke="#B8D4E8" stroke-width="1.5" stroke-linecap="round" opacity="0.6"/>
+          <path d="M 14 9 L -18 26" stroke="#B8D4E8" stroke-width="1.3" stroke-linecap="round" opacity="0.4"/>
+          <!-- water droplets -->
+          <circle cx="-22" cy="-2" r="1" fill="#EAF1F8" opacity="0.7"/>
+          <circle cx="-26" cy="9" r="1.2" fill="#EAF1F8"/>
+          <circle cx="-22" cy="20" r="1" fill="#EAF1F8" opacity="0.7"/>
+          <circle cx="-12" cy="3" r="0.8" fill="#EAF1F8" opacity="0.6"/>
+          <circle cx="-12" cy="15" r="0.8" fill="#EAF1F8" opacity="0.6"/>
+        </g>
+      </g>
+
+      <!-- Spray nozzle RIGHT (mirrored) -->
+      <g transform="translate(410, 165) scale(-1, 1)">
+        <rect x="22" y="6" width="36" height="6" rx="2" fill="url(#carBody)" stroke="#9FB7CC" stroke-width="1"/>
+        <rect x="14" y="3" width="14" height="12" rx="2" fill="#9FB7CC" stroke="#EAF1F8" stroke-width="0.8"/>
+        <path d="M 50 12 L 56 30 L 50 30 L 46 14 Z" fill="url(#carBody)" stroke="#9FB7CC" stroke-width="1"/>
+        <g opacity="0.95">
+          <path d="M 14 9 L -18 -8" stroke="#B8D4E8" stroke-width="1.3" stroke-linecap="round" opacity="0.4"/>
+          <path d="M 14 9 L -22 -2" stroke="#B8D4E8" stroke-width="1.5" stroke-linecap="round" opacity="0.6"/>
+          <path d="M 14 9 L -24 5" stroke="#EAF1F8" stroke-width="1.6" stroke-linecap="round" opacity="0.85"/>
+          <path d="M 14 9 L -25 9" stroke="#EAF1F8" stroke-width="1.6" stroke-linecap="round"/>
+          <path d="M 14 9 L -24 13" stroke="#EAF1F8" stroke-width="1.6" stroke-linecap="round" opacity="0.85"/>
+          <path d="M 14 9 L -22 20" stroke="#B8D4E8" stroke-width="1.5" stroke-linecap="round" opacity="0.6"/>
+          <path d="M 14 9 L -18 26" stroke="#B8D4E8" stroke-width="1.3" stroke-linecap="round" opacity="0.4"/>
+          <circle cx="-22" cy="-2" r="1" fill="#EAF1F8" opacity="0.7"/>
+          <circle cx="-26" cy="9" r="1.2" fill="#EAF1F8"/>
+          <circle cx="-22" cy="20" r="1" fill="#EAF1F8" opacity="0.7"/>
+          <circle cx="-12" cy="3" r="0.8" fill="#EAF1F8" opacity="0.6"/>
+          <circle cx="-12" cy="15" r="0.8" fill="#EAF1F8" opacity="0.6"/>
+        </g>
+      </g>
+    </svg>
+
+    <div class="brand">SAL'S</div>
+
+    <div class="tagline-row">
+      <div class="accent-bar"></div>
+      <div class="tagline">Detailed Shine</div>
+      <div class="accent-bar right"></div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
