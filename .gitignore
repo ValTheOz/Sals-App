@@ -25,3 +25,7 @@ static/uploads/*
 
 # OS
 .DS_Store
+
+# local secrets (never push)
+CREDENTIALS.local.md
+*.local.md

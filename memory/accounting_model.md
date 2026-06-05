@@ -19,7 +19,7 @@ SAS Detail Shine (Aquantas LLC), started **May 2024**. Building internal bookkee
 
 **Why QB alone is wrong:** QB only sees the bank account → shows ~$80k "profit" which is NOT real. Real P&L = Square revenue − (contractor $20/hr + QB payroll + other QB expenses).
 
-**Logins:** QB aquantasllc@outlook.com / Aquantas2024! · Square same browser session (Aquantas LLC). See [[quickbooks_account]].
+**Logins:** QB aquantasllc@outlook.com / <<REDACTED — see CREDENTIALS.local.md>> · Square same browser session (Aquantas LLC). See [[quickbooks_account]].
 
 ## UPDATE 2026-06-04 — reconciliation explained
 - **Club takes a CUT** before paying SAS: club charges members (Square ticket gross), then pays SAS a bi-weekly check = gross MINUS club's cut. So bank/QB income < Square gross by the club cut. (Cut % TBD.)
