@@ -18,6 +18,60 @@ def _clean(rows):
     return [{k: _dec(v) for k, v in row.items()} for row in rows]
 
 
+def _build_financials(club_cut=0.15):
+    """Real P&L from Square sync (sas_fin_monthly) + tracked expenses (sas_expenses)."""
+    months = _clean(query("""
+        SELECT month, net_sales, club, card, orders, labor_cost, labor_hrs
+        FROM sas_fin_monthly ORDER BY month
+    """) or [])
+    if not months:
+        return None
+
+    def agg(rows):
+        g = sum(_dec(r["net_sales"]) for r in rows)
+        club = sum(_dec(r["club"]) for r in rows)
+        labor = sum(_dec(r["labor_cost"]) for r in rows)
+        net_rev = g - club * club_cut
+        return {
+            "gross": round(g, 2), "club": round(club, 2),
+            "card": round(sum(_dec(r["card"]) for r in rows), 2),
+            "orders": int(sum(_dec(r["orders"]) for r in rows)),
+            "labor": round(labor, 2), "hrs": round(sum(_dec(r["labor_hrs"]) for r in rows), 2),
+            "club_cut": round(club * club_cut, 2), "net_rev": round(net_rev, 2),
+        }
+
+    import datetime
+    this_month = datetime.date.today().strftime("%Y-%m")
+    all_a = agg(months)
+    month_a = agg([m for m in months if m["month"] == this_month]) if any(m["month"] == this_month for m in months) else agg([months[-1]])
+
+    # expenses (all-time + month-tagged) + payroll
+    exp_rows = _clean(query("SELECT category, subcategory, amount, month FROM sas_expenses ORDER BY amount DESC") or [])
+    expenses = sum(_dec(r["amount"]) for r in exp_rows)
+    payroll = sum(_dec(r["amount"]) for r in exp_rows if "payroll" in (r["category"] or "").lower())
+
+    # monthly P&L series (net rev / labor / gp after labor)
+    series = [{
+        "month": m["month"], "gross": round(_dec(m["net_sales"]), 2),
+        "club": round(_dec(m["club"]), 2), "card": round(_dec(m["card"]), 2),
+        "orders": int(_dec(m["orders"])), "labor": round(_dec(m["labor_cost"]), 2),
+        "hrs": round(_dec(m["labor_hrs"]), 1),
+        "net_rev": round(_dec(m["net_sales"]) - _dec(m["club"]) * club_cut, 2),
+        "gp": round(_dec(m["net_sales"]) - _dec(m["club"]) * club_cut - _dec(m["labor_cost"]), 2),
+    } for m in months]
+
+    all_a["expenses"] = round(expenses, 2)
+    all_a["payroll"] = round(payroll, 2)
+    all_a["opex"] = round(expenses - payroll, 2)
+    all_a["net_profit"] = round(all_a["net_rev"] - all_a["labor"] - expenses, 2)
+    month_a["net_profit_after_labor"] = round(month_a["net_rev"] - month_a["labor"], 2)
+    return {
+        "club_cut_pct": club_cut, "month_key": this_month,
+        "all": all_a, "month": month_a, "series": series,
+        "expenses": [{"category": r["category"], "subcategory": r["subcategory"], "amount": _dec(r["amount"])} for r in exp_rows],
+    }
+
+
 @api_bp.route("/dashboard")
 def dashboard():
     """Full dashboard payload for OZ Desktop."""
@@ -222,7 +276,20 @@ def dashboard():
     lb = {k: _dec(v) for k, v in labor.items()} if labor else {}
     mt = {k: _dec(v) for k, v in member_tiers.items()} if member_tiers else {}
 
+    # ── REAL financials from Square sync (sas_fin_monthly) + expenses (sas_expenses) ──
+    CLUB_CUT = 0.15
+    fin = _build_financials(CLUB_CUT)
+    if fin:
+        # override seed-based stats with real Square numbers so the dashboard is accurate
+        fs["month_revenue"] = fin["month"]["gross"]
+        fs["month_tickets"] = fin["month"]["orders"]
+        fs["all_revenue"] = fin["all"]["gross"]
+        fs["all_tickets"] = fin["all"]["orders"]
+        lb["total_hours"] = fin["month"]["hrs"]
+        lb["total_cost"] = fin["month"]["labor"]
+
     return jsonify({
+        "financials": fin,
         "queue": {
             "total_today": stats["total_today"],
             "queued": stats["queued"],
