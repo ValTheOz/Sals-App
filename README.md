@@ -8,7 +8,7 @@ Replaces QuickBooks. Revenue + labor live from Square; expenses tracked here.
 |---|---|
 | `app.py`, `routes/`, `templates/` | Flask app — member portal (`/m/`), ops dashboard, `/api/dashboard` |
 | `scripts/sync_square_financials.py` | Pulls Square revenue + labor → Postgres `sas_fin_monthly` |
-| `dashboard/` | Manager Command Center config (Oz Mission Control) + setup |
+| `dashboard-app/` | **Standalone SAS Command Center** (Vite+React) — runs on its own |
 | `claude-setup/` | Oz's Claude Code rules, skills, slash-commands, voice setup — install on your machine |
 | `data_*.md`, `BOOKKEEPING_PLAN.md` | The financial analysis + reconciliation (real numbers) |
 | `memory/` | Project memory (accounting model, etc.) |

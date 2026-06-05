@@ -29,3 +29,7 @@ static/uploads/*
 # local secrets (never push)
 CREDENTIALS.local.md
 *.local.md
+
+# standalone dashboard build
+dashboard-app/node_modules
+dashboard-app/dist

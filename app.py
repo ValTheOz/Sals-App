@@ -8,6 +8,13 @@ from datetime import datetime
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SAS_SECRET_KEY", "sas-detail-shine-ops-2026")
+
+# Allow the standalone dashboard (Vite :5173) to fetch /api/* cross-origin
+try:
+    from flask_cors import CORS
+    CORS(app, resources={r"/api/*": {"origins": "*"}})
+except Exception:
+    pass
 app.config["TEMPLATES_AUTO_RELOAD"] = True
 app.jinja_env.auto_reload = True
 app.jinja_env.globals["now"] = datetime.now
