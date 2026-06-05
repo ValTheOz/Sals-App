@@ -43,6 +43,7 @@ from routes.staff import staff_bp
 from routes.api import api_bp
 from routes.dashboard import dashboard_bp
 from routes.member_portal import member_bp
+from routes.financials import financials_bp
 
 app.register_blueprint(tickets_bp)
 app.register_blueprint(members_bp, url_prefix="/members")
@@ -50,6 +51,7 @@ app.register_blueprint(staff_bp, url_prefix="/staff")
 app.register_blueprint(api_bp, url_prefix="/api")
 app.register_blueprint(dashboard_bp)
 app.register_blueprint(member_bp, url_prefix="/m")
+app.register_blueprint(financials_bp, url_prefix="/financials")
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5050))

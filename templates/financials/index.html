@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Financials — SAL'S Detailed Shine</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  body { background:#0a0f1a; color:#e5e9f0; font-family:'SF Mono',ui-monospace,Menlo,monospace; }
+  .card { background:#111827; border:1px solid #1f2937; border-radius:14px; }
+  .gold { color:#f5c542; }
+  .green { color:#34d399; } .red { color:#f87171; } .muted { color:#6b7280; }
+  .tab { padding:6px 14px; border-radius:8px; border:1px solid #1f2937; color:#9ca3af; }
+  .tab.active { background:#f5c542; color:#0a0f1a; border-color:#f5c542; font-weight:700; }
+  table { width:100%; border-collapse:collapse; }
+  th,td { padding:8px 10px; text-align:right; border-bottom:1px solid #1f2937; font-size:13px; }
+  th:first-child,td:first-child { text-align:left; }
+  th { color:#6b7280; font-weight:600; position:sticky; top:0; background:#111827; }
+</style>
+</head>
+<body class="p-4 md:p-8">
+{% set p = pnl %}
+{% macro money(v) %}${{ '{:,.0f}'.format(v) }}{% endmacro %}
+
+<div class="max-w-7xl mx-auto">
+  <!-- Header -->
+  <div class="flex items-center justify-between mb-6 flex-wrap gap-3">
+    <div>
+      <h1 class="text-2xl font-bold">💰 SAL'S Detailed Shine — Financials</h1>
+      <p class="muted text-sm">Internal bookkeeping · live from Square + tracked expenses · replaces QuickBooks</p>
+    </div>
+    <div class="flex gap-2 flex-wrap text-sm">
+      {% for v,label in [('all','All-time'),('ytd','This year'),('mtd','This month'),('year1','Yr1 24-25'),('year2','Yr2 25-26')] %}
+      <a href="?view={{v}}" class="tab {{ 'active' if view==v else '' }}">{{label}}</a>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- KPI row -->
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+    <div class="card p-4">
+      <div class="muted text-xs uppercase">Net Profit</div>
+      <div class="text-3xl font-bold {{ 'green' if p.net_profit>=0 else 'red' }}">{{ money(p.net_profit) }}</div>
+      <div class="muted text-xs">{{ '%.1f'|format(p.margin) }}% margin</div>
+    </div>
+    <div class="card p-4">
+      <div class="muted text-xs uppercase">Net Revenue</div>
+      <div class="text-3xl font-bold gold">{{ money(p.net_rev) }}</div>
+      <div class="muted text-xs">after 15% club cut</div>
+    </div>
+    <div class="card p-4">
+      <div class="muted text-xs uppercase">Labor (contractors)</div>
+      <div class="text-3xl font-bold">{{ money(p.labor) }}</div>
+      <div class="muted text-xs">{{ '%.1f'|format(p.labor_pct) }}% of gross · {{ '{:,.0f}'.format(p.hrs) }} hrs</div>
+    </div>
+    <div class="card p-4">
+      <div class="muted text-xs uppercase">Expenses + Payroll</div>
+      <div class="text-3xl font-bold">{{ money(p.expenses) }}</div>
+      <div class="muted text-xs">incl owner payroll {{ money(p.payroll) }}</div>
+    </div>
+  </div>
+
+  <!-- Revenue waterfall -->
+  <div class="card p-4 mb-4">
+    <div class="muted text-xs uppercase mb-2">Revenue waterfall</div>
+    <div class="grid grid-cols-2 md:grid-cols-5 gap-3 text-center">
+      <div><div class="text-xl font-bold">{{ money(p.gross) }}</div><div class="muted text-xs">Gross tickets</div></div>
+      <div><div class="text-xl font-bold red">−{{ money(p.club_cut) }}</div><div class="muted text-xs">Club 15% cut</div></div>
+      <div><div class="text-xl font-bold gold">{{ money(p.net_rev) }}</div><div class="muted text-xs">Net revenue</div></div>
+      <div><div class="text-xl font-bold red">−{{ money(p.labor + p.expenses) }}</div><div class="muted text-xs">Labor + costs</div></div>
+      <div><div class="text-xl font-bold green">{{ money(p.net_profit) }}</div><div class="muted text-xs">Net profit</div></div>
+    </div>
+    <div class="muted text-xs mt-2">{{ p.orders }} tickets · Club {{ money(p.club) }} / Card {{ money(p.card) }}</div>
+  </div>
+
+  <div class="grid md:grid-cols-3 gap-4">
+    <!-- Monthly chart -->
+    <div class="card p-4 md:col-span-2">
+      <div class="muted text-xs uppercase mb-2">Monthly — net revenue vs labor vs profit-after-labor</div>
+      <canvas id="chart" height="120"></canvas>
+    </div>
+    <!-- Expense breakdown -->
+    <div class="card p-4">
+      <div class="muted text-xs uppercase mb-2">Expense breakdown ({{ p.view }})</div>
+      <div style="max-height:300px;overflow:auto">
+        <table>
+          <thead><tr><th>Category</th><th>Amount</th></tr></thead>
+          <tbody>
+          {% for e in p.exp_rows %}
+            <tr><td>{{ e.category }}{% if e.subcategory %}<span class="muted"> · {{ e.subcategory }}</span>{% endif %}</td><td>{{ money(e.amount) }}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Monthly table -->
+  <div class="card p-4 mt-4">
+    <div class="muted text-xs uppercase mb-2">Monthly P&L detail</div>
+    <div style="max-height:360px;overflow:auto">
+    <table>
+      <thead><tr><th>Month</th><th>Tickets</th><th>Gross</th><th>Club</th><th>Card</th><th>Net rev</th><th>Labor</th><th>Hrs</th><th>GP after labor</th></tr></thead>
+      <tbody>
+      {% for m in months %}
+        <tr>
+          <td>{{ m.month }}</td><td>{{ m.orders }}</td><td>{{ money(m.gross) }}</td>
+          <td class="muted">{{ money(m.club) }}</td><td class="muted">{{ money(m.card) }}</td>
+          <td class="gold">{{ money(m.net_rev) }}</td><td>{{ money(m.labor) }}</td>
+          <td class="muted">{{ '%.0f'|format(m.hrs) }}</td>
+          <td class="{{ 'green' if m.gp_after_labor>=0 else 'red' }}">{{ money(m.gp_after_labor) }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+  <!-- Add expense -->
+  <div class="card p-4 mt-4">
+    <div class="muted text-xs uppercase mb-2">Add expense (going forward — replaces QB entry)</div>
+    <form method="POST" action="/financials/expense/add" class="flex flex-wrap gap-2 text-sm">
+      <input name="month" placeholder="YYYY-MM" class="bg-gray-800 px-3 py-2 rounded" style="width:100px">
+      <input name="category" placeholder="Category" required class="bg-gray-800 px-3 py-2 rounded">
+      <input name="subcategory" placeholder="Subcategory" class="bg-gray-800 px-3 py-2 rounded">
+      <input name="amount" type="number" step="0.01" placeholder="Amount" required class="bg-gray-800 px-3 py-2 rounded" style="width:120px">
+      <input name="note" placeholder="Note" class="bg-gray-800 px-3 py-2 rounded flex-1">
+      <button class="bg-yellow-400 text-black font-bold px-4 py-2 rounded">Add</button>
+    </form>
+  </div>
+
+  <p class="muted text-xs mt-4">Revenue & labor: live from Square API. Expenses: from QuickBooks history + manual entry. Net profit ≈ QB's all-time net once categorization is finalized.</p>
+</div>
+
+<script>
+const months = {{ months|tojson }};
+new Chart(document.getElementById('chart'), {
+  type:'bar',
+  data:{
+    labels: months.map(m=>m.month.slice(2)),
+    datasets:[
+      {label:'Net revenue', data:months.map(m=>m.net_rev), backgroundColor:'#f5c542'},
+      {label:'Labor', data:months.map(m=>m.labor), backgroundColor:'#475569'},
+      {type:'line', label:'GP after labor', data:months.map(m=>m.gp_after_labor), borderColor:'#34d399', backgroundColor:'#34d399', tension:.3}
+    ]
+  },
+  options:{responsive:true, plugins:{legend:{labels:{color:'#9ca3af'}}},
+    scales:{x:{ticks:{color:'#6b7280'},grid:{display:false}}, y:{ticks:{color:'#6b7280'},grid:{color:'#1f2937'}}}}
+});
+</script>
+</body>
+</html>
