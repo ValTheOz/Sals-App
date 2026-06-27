@@ -6,6 +6,13 @@ import os
 from flask import Flask
 from datetime import datetime
 
+# Load .env file
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    pass
+
 app = Flask(__name__)
 app.secret_key = os.environ.get("SAS_SECRET_KEY", "sas-detail-shine-ops-2026")
 

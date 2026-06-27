@@ -6,3 +6,4 @@ Pillow==10.2.0
 gunicorn==23.0.0
 flask-cors==6.0.1
 squareup==32.2.0
+python-dotenv==1.0.0
