@@ -19,83 +19,69 @@ def _next_ticket_ref():
 
 @tickets_bp.route("/")
 def queue():
-    """Live ticket queue — Kanban board view."""
-    tickets = query("""
-        SELECT t.*, s.name as service_name, s.duration_minutes,
-               st.full_name as staff_name, m.full_name as member_name, m.member_ref
-        FROM sas_tickets t
-        JOIN sas_services s ON t.service_id = s.id
-        LEFT JOIN sas_staff st ON t.staff_id = st.id
-        LEFT JOIN sas_members m ON t.member_id = m.id
-        WHERE t.queued_at::date = CURRENT_DATE
-        ORDER BY t.queued_at DESC
-    """)
-    return render_template("tickets/queue.html", tickets=tickets)
+    """Live ticket queue — simple visual display."""
+    return render_template("tickets/queue_simple.html")
 
 
 @tickets_bp.route("/new")
 def new_ticket():
-    """Dedicated new ticket page."""
-    services = query("""
-        SELECT id, name, slug, price_sedan, price_suv, category, duration_minutes, service_type
-        FROM sas_services WHERE is_active = TRUE ORDER BY sort_order
-    """)
-    staff = query("SELECT id, full_name, role FROM sas_staff WHERE is_active = TRUE ORDER BY full_name")
-    return render_template("tickets/new.html", services=services, staff=staff)
+    """New ticket — simple visual form."""
+    return render_template("tickets/new_simple.html")
 
 
 @tickets_bp.route("/create", methods=["POST"])
 def create_ticket():
-    """Create a new ticket from the queue page form."""
+    """Create a new ticket — auto-starts immediately."""
     service_id = int(request.form["service_id"])
     vehicle_type = request.form["vehicle_type"]
-    staff_id = request.form.get("staff_id") or None
+    member_id = request.form.get("member_id") or None
     customer_name = request.form.get("customer_name", "").strip() or None
     license_plate = request.form.get("license_plate", "").strip() or None
-    additional_requests = request.form.get("additional_requests", "").strip() or None
-    eta_rush = request.form.get("eta_rush", "").strip() or None
-    member_id = request.form.get("member_id") or None
     source = request.form.get("source", "walk_in")
     addon_ids = request.form.getlist("addon_ids")
-    tips = request.form.get("tips", "0").strip()
-    tips = float(tips) if tips else 0
 
-    # Get main service price based on vehicle type
-    svc = query_one("SELECT price_sedan, price_suv FROM sas_services WHERE id = %s", (service_id,))
+    # Get service price, duration, and addon names
+    svc = query_one("""
+        SELECT price_sedan, price_suv, duration_minutes, name
+        FROM sas_services WHERE id = %s
+    """, (service_id,))
+
     price = float(svc["price_suv"] if vehicle_type == "suv" else svc["price_sedan"])
+    duration = svc["duration_minutes"]
 
     # Add addon prices
     addon_names = []
     for aid in addon_ids:
-        addon = query_one("SELECT name, price_sedan, price_suv FROM sas_services WHERE id = %s", (int(aid),))
+        addon = query_one("""
+            SELECT name, price_sedan, price_suv
+            FROM sas_services WHERE id = %s
+        """, (int(aid),))
         if addon:
             price += float(addon["price_suv"] if vehicle_type == "suv" else addon["price_sedan"])
             addon_names.append(addon["name"])
 
-    # Build notes with addons and additional requests
+    # Build notes
     notes_parts = []
     if addon_names:
         notes_parts.append("Add-ons: " + ", ".join(addon_names))
-    if additional_requests:
-        notes_parts.append("Requests: " + additional_requests)
-    if eta_rush:
-        notes_parts.append("ETA Rush: " + eta_rush)
     notes = " | ".join(notes_parts) if notes_parts else None
 
     ticket_ref = _next_ticket_ref()
 
+    # Auto-start ticket immediately when created
     insert_returning("""
-        INSERT INTO sas_tickets (ticket_ref, service_id, staff_id, member_id,
-            customer_name, vehicle_type, license_plate, service_price,
-            source, notes, additional_requests, eta_rush, tips)
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+        INSERT INTO sas_tickets (
+            ticket_ref, service_id, member_id, customer_name,
+            vehicle_type, license_plate, service_price, duration_minutes,
+            source, notes, status, queued_at, started_at
+        )
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, NOW(), NOW())
         RETURNING id
-    """, (ticket_ref, service_id, staff_id, member_id,
-          customer_name, vehicle_type, license_plate, price,
-          source, notes, additional_requests, eta_rush, tips))
+    """, (ticket_ref, service_id, member_id, customer_name,
+          vehicle_type, license_plate, price, duration,
+          source, notes, 'in_progress'))
 
-    tip_msg = f" + ${tips:.0f} tip" if tips > 0 else ""
-    flash(f"Ticket {ticket_ref} created — ${price:.0f}{tip_msg}", "success")
+    flash(f"Ticket {ticket_ref} started — ${price:.0f}", "success")
     return redirect(url_for("tickets.queue"))
 
 
@@ -141,6 +127,76 @@ def api_move_ticket():
         WHERE id = %s
     """, (new_status, ticket_id))
     return jsonify({"ok": True})
+
+
+@tickets_bp.route("/api/queue-today")
+def api_queue_today():
+    """Real-time queue data with time calculations for the queue display."""
+    tickets = query("""
+        SELECT t.id, t.ticket_ref, t.status, t.service_price, t.duration_minutes,
+               t.started_at, t.completed_at,
+               s.name as service_name,
+               m.full_name as member_name, m.member_ref
+        FROM sas_tickets t
+        JOIN sas_services s ON t.service_id = s.id
+        LEFT JOIN sas_members m ON t.member_id = m.id
+        WHERE t.queued_at::date = CURRENT_DATE
+        ORDER BY CASE WHEN t.status = 'in_progress' THEN 0
+                     WHEN t.status = 'queued' THEN 1
+                     ELSE 2 END,
+                t.queued_at DESC
+    """)
+
+    # Add calculated time fields
+    from datetime import datetime, timezone
+    now = datetime.now(timezone.utc)
+
+    for t in tickets:
+        if t["status"] == "in_progress" and t["started_at"]:
+            elapsed_sec = (now - t["started_at"].replace(tzinfo=timezone.utc)).total_seconds()
+            remaining_sec = max(0, (t["duration_minutes"] * 60) - elapsed_sec)
+            t["elapsed_minutes"] = int(elapsed_sec / 60)
+            t["remaining_minutes"] = int(remaining_sec / 60)
+            t["is_expired"] = remaining_sec <= 0
+        else:
+            t["elapsed_minutes"] = 0
+            t["remaining_minutes"] = t["duration_minutes"] or 0
+            t["is_expired"] = False
+
+    return jsonify({
+        "tickets": tickets,
+        "count_waiting": len([t for t in tickets if t["status"] == "queued"]),
+        "count_working": len([t for t in tickets if t["status"] == "in_progress"]),
+        "count_done": len([t for t in tickets if t["status"] == "done"])
+    })
+
+
+@tickets_bp.route("/api/auto-complete", methods=["POST"])
+def api_auto_complete():
+    """Auto-complete tickets that have exceeded their duration."""
+    data = request.get_json()
+    ticket_id = int(data["ticket_id"])
+
+    execute("""
+        UPDATE sas_tickets
+        SET status = 'done', completed_at = NOW(), updated_at = NOW()
+        WHERE id = %s AND status = 'in_progress'
+    """, (ticket_id,))
+
+    return jsonify({"ok": True})
+
+
+@tickets_bp.route("/api/services")
+def api_services():
+    """Get all active services as JSON."""
+    services = query("""
+        SELECT id, name, slug, price_sedan, price_suv, category,
+               duration_minutes, available_mobile, available_store
+        FROM sas_services
+        WHERE is_active = TRUE
+        ORDER BY sort_order
+    """)
+    return jsonify(services)
 
 
 @tickets_bp.route("/lookup-plate")

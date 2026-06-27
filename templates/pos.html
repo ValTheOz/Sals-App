@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>SAL'S · POS</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    :root {
+      --bg: #060c1c;
+      --card: #0c1428;
+      --card2: #0e1830;
+      --border: #1a2844;
+      --accent: #3fc4ff;
+      --green: #22c55e;
+      --gold: #f59e0b;
+      --red: #ef4444;
+      --text: #cfe6ff;
+      --muted: #7a90b0;
+    }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, "SF Pro Display", "Segoe UI", sans-serif;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ── Header ── */
+    header {
+      background: #0a1020;
+      border-bottom: 1px solid var(--border);
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .header-left .brand { font-size: 15px; font-weight: 800; color: var(--accent); letter-spacing: 1px; }
+    .header-left .sub { font-size: 10px; color: var(--muted); margin-top: 1px; }
+    .header-right { display: flex; align-items: center; gap: 14px; }
+    .clock { font-family: "SF Mono", "Courier New", monospace; font-size: 16px; color: var(--gold); font-weight: 700; }
+    .queue-link {
+      padding: 6px 14px;
+      background: rgba(63, 196, 255, 0.1);
+      border: 1px solid rgba(63, 196, 255, 0.3);
+      border-radius: 8px;
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    /* ── Main layout ── */
+    .main {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    /* ── Left panel ── */
+    .panel-left {
+      width: 270px;
+      flex-shrink: 0;
+      border-right: 1px solid var(--border);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+    }
+
+    /* ── Right panel ── */
+    .panel-right {
+      flex: 1;
+      padding: 14px;
+      overflow-y: auto;
+      min-width: 0;
+    }
+
+    /* ── Section label ── */
+    .label {
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      margin-bottom: 7px;
+    }
+
+    /* ── Vehicle toggle ── */
+    .vehicle-toggle { display: flex; gap: 8px; }
+    .veh-btn {
+      flex: 1;
+      padding: 12px 6px;
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.13s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+    .veh-btn.active { border-color: var(--accent); background: rgba(63,196,255,0.08); color: var(--accent); }
+    .veh-btn .icon { font-size: 20px; }
+
+    /* ── Member search ── */
+    .search-wrap { position: relative; }
+    .search-input {
+      width: 100%;
+      padding: 11px 13px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.13s;
+    }
+    .search-input:focus { border-color: var(--accent); }
+    .search-input::placeholder { color: var(--muted); }
+    .dropdown {
+      position: absolute;
+      left: 0; right: 0; top: calc(100% + 4px);
+      background: #0e1a30;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      max-height: 220px;
+      overflow-y: auto;
+      z-index: 200;
+      display: none;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    }
+    .dropdown.open { display: block; }
+    .d-opt {
+      padding: 10px 13px;
+      cursor: pointer;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+      transition: background 0.1s;
+    }
+    .d-opt:last-child { border-bottom: none; }
+    .d-opt:hover { background: rgba(63,196,255,0.07); }
+    .d-opt .dname { font-size: 12px; font-weight: 600; color: var(--text); }
+    .d-opt .dref { font-size: 9px; color: var(--muted); font-family: monospace; margin-top: 1px; }
+    .selected-member {
+      padding: 11px 13px;
+      background: rgba(34,197,94,0.08);
+      border: 1px solid rgba(34,197,94,0.25);
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .selected-member .sname { font-size: 13px; font-weight: 700; color: var(--green); }
+    .selected-member .sref { font-size: 9px; color: var(--muted); font-family: monospace; margin-top: 2px; }
+    .clear-btn {
+      background: none; border: none; color: var(--muted);
+      cursor: pointer; font-size: 18px; padding: 0 2px; line-height: 1;
+    }
+    .clear-btn:hover { color: var(--red); }
+
+    /* ── Walk-in name / vehicle info ── */
+    .text-input {
+      width: 100%;
+      padding: 11px 13px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.13s;
+    }
+    .text-input:focus { border-color: var(--accent); }
+    .text-input::placeholder { color: var(--muted); }
+
+    /* ── Staff select ── */
+    .staff-sel {
+      width: 100%;
+      padding: 11px 13px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+      appearance: none;
+      cursor: pointer;
+    }
+    .staff-sel:focus { border-color: var(--accent); }
+
+    /* ── Service grid ── */
+    .svc-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .svc-card {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 11px;
+      padding: 14px 10px;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.13s;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      user-select: none;
+    }
+    .svc-card:hover { border-color: var(--accent); background: rgba(63,196,255,0.05); }
+    .svc-card.selected { border-color: var(--green); background: rgba(34,197,94,0.08); }
+    .svc-name { font-size: 11px; font-weight: 700; color: var(--text); line-height: 1.25; }
+    .svc-dur { font-size: 9px; color: var(--muted); }
+    .svc-price { font-size: 20px; font-weight: 800; font-family: "SF Mono", monospace; color: var(--green); margin-top: 5px; }
+
+    /* ── Bottom bar ── */
+    .bottom {
+      background: #0a1020;
+      border-top: 1px solid var(--border);
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-shrink: 0;
+    }
+    .price-display { min-width: 120px; }
+    .price-display .amount { font-size: 30px; font-weight: 800; font-family: "SF Mono", monospace; color: var(--green); line-height: 1; }
+    .price-display .plabel { font-size: 10px; color: var(--muted); margin-top: 3px; }
+    .btn-create {
+      flex: 1;
+      max-width: 340px;
+      margin-left: auto;
+      padding: 15px 28px;
+      background: var(--green);
+      color: #000;
+      border: none;
+      border-radius: 11px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.13s;
+      letter-spacing: 0.3px;
+    }
+    .btn-create:hover:not(:disabled) { background: #16a34a; }
+    .btn-create:active:not(:disabled) { transform: scale(0.98); }
+    .btn-create:disabled { background: #152a15; color: #2d4a2d; cursor: not-allowed; }
+
+    /* ── Toast ── */
+    .toast {
+      position: fixed;
+      bottom: 90px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 13px 26px;
+      border-radius: 11px;
+      font-size: 14px;
+      font-weight: 700;
+      z-index: 999;
+      opacity: 0;
+      transition: opacity 0.25s;
+      pointer-events: none;
+      white-space: nowrap;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+    }
+    .toast.show { opacity: 1; }
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar { width: 3px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+    @media (max-width: 640px) {
+      .main { flex-direction: column; }
+      .panel-left { width: 100%; border-right: none; border-bottom: 1px solid var(--border); flex-shrink: 0; padding: 10px 12px; gap: 10px; max-height: 210px; overflow-y: auto; }
+      .vehicle-toggle .veh-btn .icon { font-size: 16px; }
+      .svc-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-left">
+      <div class="brand">SAL'S DETAILED SHINE</div>
+      <div class="sub">Brentwood Country Club · POS Terminal</div>
+    </div>
+    <div class="header-right">
+      <span class="clock" id="clock">--:--</span>
+      <a href="/" class="queue-link">View Queue →</a>
+    </div>
+  </header>
+
+  <div class="main">
+    <!-- Left panel -->
+    <div class="panel-left">
+
+      <!-- Customer -->
+      <div>
+        <div class="label">Customer</div>
+        <div class="search-wrap" id="memberSearchWrap">
+          <div id="selectedDisplay" style="display:none;">
+            <div class="selected-member">
+              <div>
+                <div class="sname" id="selName"></div>
+                <div class="sref" id="selRef"></div>
+              </div>
+              <button class="clear-btn" onclick="clearMember()">×</button>
+            </div>
+          </div>
+          <div id="inputWrap">
+            <input class="search-input" type="text" id="memberInput"
+              placeholder="🔍 Search member or walk-in…"
+              autocomplete="off" autocorrect="off"
+              oninput="filterMembers()" onfocus="openDropdown()" onblur="scheduleClose()">
+            <div class="dropdown" id="dropdown"></div>
+          </div>
+        </div>
+        <div id="walkinWrap" style="display:none; margin-top:7px;">
+          <input class="text-input" type="text" id="walkinName" placeholder="Customer name (optional)">
+        </div>
+      </div>
+
+      <!-- Vehicle type -->
+      <div>
+        <div class="label">Vehicle Type</div>
+        <div class="vehicle-toggle">
+          <button class="veh-btn active" id="btnSedan" onclick="setVehicle('sedan')">
+            <span class="icon">🚗</span>Sedan
+          </button>
+          <button class="veh-btn" id="btnSuv" onclick="setVehicle('suv')">
+            <span class="icon">🚙</span>SUV / Truck
+          </button>
+        </div>
+      </div>
+
+      <!-- Staff -->
+      <div>
+        <div class="label">Assign Staff (optional)</div>
+        <select class="staff-sel" id="staffSel">
+          <option value="">— Unassigned —</option>
+          {% for s in staff %}
+          <option value="{{ s.id }}">{{ s.full_name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <!-- Vehicle info -->
+      <div>
+        <div class="label">Vehicle Info (optional)</div>
+        <input class="text-input" type="text" id="vehicleInfo" placeholder="Make · model · color · plate…">
+      </div>
+
+    </div>
+
+    <!-- Right panel: services -->
+    <div class="panel-right">
+      <div class="label">Select Service</div>
+      <div class="svc-grid" id="svcGrid">
+        {% for svc in services %}
+        <div class="svc-card" id="svc-{{ svc.id }}"
+             data-sedan="{{ svc.price_sedan }}"
+             data-suv="{{ svc.price_suv }}"
+             onclick="selectService({{ svc.id }}, '{{ svc.name|e }}', {{ svc.price_sedan }}, {{ svc.price_suv }}, {{ svc.duration_minutes or 60 }})">
+          <div class="svc-name">{{ svc.name }}</div>
+          <div class="svc-dur">{{ svc.duration_minutes or '?' }} min</div>
+          <div class="svc-price" id="price-{{ svc.id }}">${{ '%.0f' % svc.price_sedan }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom bar -->
+  <div class="bottom">
+    <div class="price-display">
+      <div class="amount" id="selPrice">—</div>
+      <div class="plabel" id="selLabel">Select a service above</div>
+    </div>
+    <button class="btn-create" id="createBtn" disabled onclick="createTicket()">
+      CREATE TICKET
+    </button>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const MEMBERS = {{ members | tojson }};
+
+    // State
+    let selSvcId = null, selSvcName = '', selSedanP = 0, selSuvP = 0;
+    let vehicle = 'sedan';
+    let selMemberId = null;
+
+    // Clock
+    function tick() {
+      const n = new Date(), h = n.getHours(), m = n.getMinutes();
+      const ap = h >= 12 ? 'PM' : 'AM', hh = h % 12 || 12;
+      document.getElementById('clock').textContent = `${hh}:${String(m).padStart(2,'0')} ${ap}`;
+    }
+    tick(); setInterval(tick, 5000);
+
+    // Vehicle
+    function setVehicle(v) {
+      vehicle = v;
+      document.getElementById('btnSedan').classList.toggle('active', v === 'sedan');
+      document.getElementById('btnSuv').classList.toggle('active', v === 'suv');
+      // Update all card prices
+      document.querySelectorAll('.svc-card').forEach(c => {
+        const id = c.id.split('-')[1];
+        const p = v === 'suv' ? parseFloat(c.dataset.suv) : parseFloat(c.dataset.sedan);
+        document.getElementById('price-' + id).textContent = '$' + p.toFixed(0);
+      });
+      updateSelDisplay();
+    }
+
+    // Service selection
+    function selectService(id, name, sedan, suv, dur) {
+      if (selSvcId) document.getElementById('svc-' + selSvcId)?.classList.remove('selected');
+      selSvcId = id; selSvcName = name; selSedanP = sedan; selSuvP = suv;
+      document.getElementById('svc-' + id).classList.add('selected');
+      updateSelDisplay();
+      document.getElementById('createBtn').disabled = false;
+    }
+
+    function updateSelDisplay() {
+      if (!selSvcId) return;
+      const p = vehicle === 'suv' ? selSuvP : selSedanP;
+      document.getElementById('selPrice').textContent = '$' + p.toFixed(0);
+      document.getElementById('selLabel').textContent = selSvcName + ' · ' + (vehicle === 'suv' ? 'SUV' : 'Sedan');
+    }
+
+    // Member search
+    function buildDropdown(results) {
+      const dd = document.getElementById('dropdown');
+      dd.innerHTML = '';
+      const walkIn = document.createElement('div');
+      walkIn.className = 'd-opt';
+      walkIn.innerHTML = '<div class="dname">Walk-in Guest</div><div class="dref">No member ID</div>';
+      walkIn.onclick = () => pickWalkIn();
+      dd.appendChild(walkIn);
+      results.slice(0, 12).forEach(m => {
+        const d = document.createElement('div');
+        d.className = 'd-opt';
+        d.innerHTML = `<div class="dname">${m.full_name}</div><div class="dref">${m.member_ref || ''}</div>`;
+        d.onclick = () => pickMember(m);
+        dd.appendChild(d);
+      });
+    }
+
+    function filterMembers() {
+      const q = document.getElementById('memberInput').value.toLowerCase();
+      const res = q ? MEMBERS.filter(m => m.full_name.toLowerCase().includes(q) || (m.member_ref || '').toLowerCase().includes(q)) : MEMBERS.slice(0, 10);
+      buildDropdown(res);
+      openDropdown();
+    }
+
+    function openDropdown() { document.getElementById('dropdown').classList.add('open'); }
+    function scheduleClose() { setTimeout(() => document.getElementById('dropdown').classList.remove('open'), 200); }
+
+    function pickMember(m) {
+      selMemberId = m.id;
+      document.getElementById('selName').textContent = m.full_name;
+      document.getElementById('selRef').textContent = m.member_ref || '';
+      document.getElementById('selectedDisplay').style.display = 'block';
+      document.getElementById('inputWrap').style.display = 'none';
+      document.getElementById('walkinWrap').style.display = 'none';
+    }
+
+    function pickWalkIn() {
+      selMemberId = null;
+      document.getElementById('memberInput').value = '';
+      document.getElementById('dropdown').classList.remove('open');
+      document.getElementById('walkinWrap').style.display = 'block';
+      document.getElementById('walkinName').focus();
+    }
+
+    function clearMember() {
+      selMemberId = null;
+      document.getElementById('selectedDisplay').style.display = 'none';
+      document.getElementById('inputWrap').style.display = 'block';
+      document.getElementById('walkinWrap').style.display = 'none';
+      document.getElementById('memberInput').value = '';
+    }
+
+    // Create ticket
+    async function createTicket() {
+      if (!selSvcId) return;
+      const btn = document.getElementById('createBtn');
+      btn.disabled = true;
+      btn.textContent = 'Creating…';
+
+      const payload = {
+        service_id: selSvcId,
+        vehicle_type: vehicle,
+        member_id: selMemberId,
+        customer_name: (document.getElementById('walkinName').value || '').trim() || null,
+        staff_id: document.getElementById('staffSel').value || null,
+        vehicle_info: (document.getElementById('vehicleInfo').value || '').trim() || null,
+      };
+
+      try {
+        const r = await fetch('/pos/create', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const result = await r.json();
+        if (result.ok) {
+          toast(`✓ ${result.ticket_ref} · ${result.service} · $${result.price}`);
+          resetForm();
+        } else {
+          toast('Error: ' + (result.error || 'Failed'), true);
+          btn.disabled = false;
+          btn.textContent = 'CREATE TICKET';
+        }
+      } catch {
+        toast('Network error — is the server running?', true);
+        btn.disabled = false;
+        btn.textContent = 'CREATE TICKET';
+      }
+    }
+
+    function resetForm() {
+      if (selSvcId) document.getElementById('svc-' + selSvcId)?.classList.remove('selected');
+      selSvcId = null; selSvcName = '';
+      document.getElementById('selPrice').textContent = '—';
+      document.getElementById('selLabel').textContent = 'Select a service above';
+      clearMember();
+      document.getElementById('walkinName').value = '';
+      document.getElementById('walkinWrap').style.display = 'none';
+      document.getElementById('vehicleInfo').value = '';
+      document.getElementById('staffSel').value = '';
+      document.getElementById('createBtn').disabled = true;
+      document.getElementById('createBtn').textContent = 'CREATE TICKET';
+    }
+
+    function toast(msg, err = false) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.background = err ? '#ef4444' : '#22c55e';
+      t.style.color = err ? '#fff' : '#000';
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 3500);
+    }
+
+    // Init dropdown
+    buildDropdown(MEMBERS.slice(0, 10));
+  </script>
+</body>
+</html>

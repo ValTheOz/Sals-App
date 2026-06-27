@@ -67,8 +67,9 @@ CREATE TABLE IF NOT EXISTS sas_tickets (
     vehicle_type    VARCHAR(20) NOT NULL DEFAULT 'sedan',  -- sedan, suv
     vehicle_info    VARCHAR(150),  -- "2023 Black BMW X5" free text
     license_plate   VARCHAR(20),
-    -- Price (snapshot at time of ticket creation)
+    -- Price & Duration (snapshot at time of ticket creation)
     service_price   NUMERIC(8,2) NOT NULL,
+    duration_minutes INTEGER,      -- estimated time for this service
     -- Status
     status          VARCHAR(20) DEFAULT 'queued',    -- queued, in_progress, done, cancelled
     source          VARCHAR(20) DEFAULT 'walk_in',   -- walk_in, mobile, member_portal
