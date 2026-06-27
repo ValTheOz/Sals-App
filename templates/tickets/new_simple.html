@@ -102,6 +102,32 @@
                 </div>
             </div>
 
+            <!-- Step 5: Urgent & Pickup Time -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <div class="bg-gradient-to-r from-red-600 to-red-700 px-6 py-3 rounded-t-2xl font-bold text-lg flex items-center gap-3 mb-2">
+                        <span class="text-2xl">⏰</span> Urgent?
+                    </div>
+                    <div class="bg-slate-700/50 rounded-b-2xl p-6 backdrop-blur">
+                        <label class="flex items-center gap-3 cursor-pointer">
+                            <input type="checkbox" name="urgent" value="true" class="w-5 h-5 rounded bg-slate-600 border-slate-500 text-red-600">
+                            <span class="text-white font-medium">Mark as URGENT</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="bg-gradient-to-r from-purple-600 to-purple-700 px-6 py-3 rounded-t-2xl font-bold text-lg flex items-center gap-3 mb-2">
+                        <span class="text-2xl">📍</span> Pickup Time
+                    </div>
+                    <div class="bg-slate-700/50 rounded-b-2xl p-6 backdrop-blur">
+                        <input type="time" name="pickup_time"
+                               class="w-full bg-slate-800 border border-slate-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-purple-500">
+                        <div class="text-xs text-slate-400 mt-2">Optional scheduled pickup</div>
+                    </div>
+                </div>
+            </div>
+
             <!-- Step 5: Price Summary -->
             <div class="bg-gradient-to-r from-slate-700 to-slate-600 rounded-2xl p-6">
                 <div class="flex items-baseline justify-between">

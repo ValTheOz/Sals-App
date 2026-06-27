@@ -1,5 +1,6 @@
 """Ticket routes — create, update status, view queue, photo upload."""
 import os
+import time
 import uuid
 from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify
 from db import query, query_one, execute, insert_returning
@@ -19,8 +20,8 @@ def _next_ticket_ref():
 
 @tickets_bp.route("/")
 def queue():
-    """Live ticket queue — simple visual display."""
-    return render_template("tickets/queue_simple.html")
+    """Live ticket queue — Phase 2 with early completion, void, Square payments."""
+    return render_template("tickets/queue_phase2.html")
 
 
 @tickets_bp.route("/new")
@@ -39,6 +40,8 @@ def create_ticket():
     license_plate = request.form.get("license_plate", "").strip() or None
     source = request.form.get("source", "walk_in")
     addon_ids = request.form.getlist("addon_ids")
+    urgent = request.form.get("urgent", "false").lower() == "true"
+    pickup_time = request.form.get("pickup_time") or None
 
     # Get service price, duration, and addon names
     svc = query_one("""
@@ -73,15 +76,15 @@ def create_ticket():
         INSERT INTO sas_tickets (
             ticket_ref, service_id, member_id, customer_name,
             vehicle_type, license_plate, service_price, duration_minutes,
-            source, notes, status, queued_at, started_at
+            source, notes, urgent, pickup_time, status, queued_at, started_at
         )
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, NOW(), NOW())
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, NOW(), NOW())
         RETURNING id
     """, (ticket_ref, service_id, member_id, customer_name,
           vehicle_type, license_plate, price, duration,
-          source, notes, 'in_progress'))
+          source, notes, urgent, pickup_time, 'in_progress'))
 
-    flash(f"Ticket {ticket_ref} started — ${price:.0f}", "success")
+    flash(f"Ticket {ticket_ref} started", "success")
     return redirect(url_for("tickets.queue"))
 
 
@@ -197,6 +200,122 @@ def api_services():
         ORDER BY sort_order
     """)
     return jsonify(services)
+
+
+@tickets_bp.route("/api/square-init")
+def api_square_init():
+    """Get Square initialization data for Web Payments SDK."""
+    import os
+    return jsonify({
+        "app_id": os.getenv("SQUARE_APPLICATION_ID"),
+        "location_id": "default"  # Will need to fetch actual location from Square
+    })
+
+
+@tickets_bp.route("/api/complete-early", methods=["POST"])
+def api_complete_early():
+    """Complete ticket before timer expires."""
+    data = request.get_json()
+    ticket_id = int(data["ticket_id"])
+
+    execute("""
+        UPDATE sas_tickets
+        SET status = 'done', completed_at = NOW(), updated_at = NOW()
+        WHERE id = %s AND status = 'in_progress'
+    """, (ticket_id,))
+
+    return jsonify({"ok": True})
+
+
+@tickets_bp.route("/api/void-ticket", methods=["POST"])
+def api_void_ticket():
+    """Void/cancel a ticket with reason."""
+    data = request.get_json()
+    ticket_id = int(data["ticket_id"])
+    reason = data.get("reason", "No reason provided").strip()
+
+    execute("""
+        UPDATE sas_tickets
+        SET status = 'voided', void_reason = %s, updated_at = NOW()
+        WHERE id = %s
+    """, (reason, ticket_id))
+
+    return jsonify({"ok": True})
+
+
+@tickets_bp.route("/api/charge-square", methods=["POST"])
+def api_charge_square():
+    """Process Square payment for walk-in ticket."""
+    import os
+    from squareup.client import Client
+    from squareup.api.transactions_api import TransactionsApi
+
+    data = request.get_json()
+    ticket_id = int(data["ticket_id"])
+    amount_cents = int(data["amount_cents"])  # Amount in cents (e.g., 4600 for $46.00)
+
+    # Get ticket
+    ticket = query_one("""
+        SELECT id, ticket_ref, service_price, member_id
+        FROM sas_tickets WHERE id = %s
+    """, (ticket_id,))
+
+    if not ticket:
+        return jsonify({"ok": False, "error": "Ticket not found"}), 404
+
+    # Member tickets don't get charged in app
+    if ticket["member_id"]:
+        return jsonify({"ok": False, "error": "Member tickets charged through Brentwood"}), 400
+
+    # Initialize Square client
+    client = Client()
+    client.access_token = os.getenv("SQUARE_ACCESS_TOKEN")
+    client.environment = "production"
+
+    try:
+        # Create payment
+        from squareup.models.money import Money
+        from squareup.models.create_payment_request import CreatePaymentRequest
+
+        amount_money = Money()
+        amount_money.amount = amount_cents
+        amount_money.currency = "USD"
+
+        body = CreatePaymentRequest()
+        body.source_id = data.get("source_id")  # From Square Web Payments SDK
+        body.amount_money = amount_money
+        body.autocomplete = True
+        body.idempotency_key = f"sas-ticket-{ticket_id}-{int(time.time())}"
+
+        result = client.payments.create_payment(body)
+
+        if result.is_success():
+            payment_id = result.result.payment.id
+
+            # Update ticket with payment info
+            execute("""
+                UPDATE sas_tickets
+                SET payment_method = 'square',
+                    payment_amount = %s,
+                    square_payment_id = %s,
+                    paid_at = NOW(),
+                    updated_at = NOW()
+                WHERE id = %s
+            """, (amount_cents / 100.0, payment_id, ticket_id))
+
+            return jsonify({
+                "ok": True,
+                "payment_id": payment_id,
+                "amount": amount_cents / 100.0
+            })
+        else:
+            return jsonify({
+                "ok": False,
+                "error": result.errors[0]["detail"] if result.errors else "Payment failed"
+            }), 400
+
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 500
 
 
 @tickets_bp.route("/lookup-plate")

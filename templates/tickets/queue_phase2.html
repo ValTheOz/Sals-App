@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Queue — SAL'S</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://web-payments-sdk.squareup.com/sq.js"></script>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+        .timer { font-variant-numeric: tabular-nums; }
+        .pulse { animation: pulse 2s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+        .tap-highlight { -webkit-tap-highlight-color: transparent; }
+        .glow-amber { box-shadow: 0 0 15px rgba(217, 119, 6, 0.4); }
+        .urgent-glow { box-shadow: 0 0 20px rgba(239, 68, 68, 0.5); }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white min-h-screen p-4 md:p-6">
+
+    <!-- Header -->
+    <div class="mb-6">
+        <h1 class="text-3xl md:text-4xl font-black text-white mb-2">SAL'S QUEUE</h1>
+        <div class="flex items-center gap-4 flex-wrap">
+            <div class="flex items-center gap-2 bg-blue-500/20 border border-blue-400/50 px-4 py-2 rounded-full">
+                <div class="w-2 h-2 rounded-full bg-blue-400 pulse"></div>
+                <span class="text-sm font-bold">⏳ <span id="count-waiting">0</span> Waiting</span>
+            </div>
+            <div class="flex items-center gap-2 bg-amber-500/20 border border-amber-400/50 px-4 py-2 rounded-full">
+                <div class="w-2 h-2 rounded-full bg-amber-400 pulse"></div>
+                <span class="text-sm font-bold">🔄 <span id="count-working">0</span> Working</span>
+            </div>
+            <div class="flex items-center gap-2 bg-green-500/20 border border-green-400/50 px-4 py-2 rounded-full">
+                <div class="w-2 h-2 rounded-full bg-green-400"></div>
+                <span class="text-sm font-bold">✅ <span id="count-done">0</span> Done</span>
+            </div>
+            <a href="/tickets/new" class="ml-auto bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white font-bold py-3 px-6 rounded-xl text-lg transition transform hover:scale-105 tap-highlight">
+                ➕ NEW
+            </a>
+        </div>
+    </div>
+
+    <!-- Main Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 auto-rows-max">
+
+        <!-- WAITING -->
+        <div>
+            <div class="bg-gradient-to-r from-blue-600 to-blue-700 px-6 py-4 rounded-t-2xl font-bold text-lg flex items-center gap-2 mb-2">
+                <span class="text-2xl">⏳</span> Waiting
+            </div>
+            <div id="section-waiting" class="space-y-3 bg-slate-700/50 rounded-b-2xl p-4 min-h-[200px] backdrop-blur">
+                <div class="text-center text-slate-400 py-8 text-sm">No cars waiting</div>
+            </div>
+        </div>
+
+        <!-- WORKING -->
+        <div>
+            <div class="bg-gradient-to-r from-amber-600 to-amber-700 px-6 py-4 rounded-t-2xl font-bold text-lg flex items-center gap-2 mb-2">
+                <span class="text-2xl">🔄</span> Working
+            </div>
+            <div id="section-working" class="space-y-3 bg-slate-700/50 rounded-b-2xl p-4 min-h-[200px] backdrop-blur">
+                <div class="text-center text-slate-400 py-8 text-sm">No cars working</div>
+            </div>
+        </div>
+
+        <!-- DONE -->
+        <div>
+            <div class="bg-gradient-to-r from-green-600 to-green-700 px-6 py-4 rounded-t-2xl font-bold text-lg flex items-center gap-2 mb-2">
+                <span class="text-2xl">✅</span> Done
+            </div>
+            <div id="section-done" class="space-y-3 bg-slate-700/50 rounded-b-2xl p-4 min-h-[200px] overflow-y-auto max-h-[600px] backdrop-blur">
+                <div class="text-center text-slate-400 py-8 text-sm">No completed cars</div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Payment Modal -->
+    <div id="payment-modal" class="hidden fixed inset-0 bg-black/70 backdrop-blur flex items-center justify-center z-50 p-4">
+        <div class="bg-slate-800 rounded-2xl p-8 max-w-md w-full border border-slate-600">
+            <h3 class="text-2xl font-bold text-white mb-2">Charge Card</h3>
+            <div id="payment-ticket-ref" class="text-sm text-slate-400 mb-6"></div>
+
+            <div id="sq-payment-form" class="mb-6"></div>
+
+            <button id="sq-charge-button" class="w-full bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white font-bold py-3 px-6 rounded-lg transition mb-3">
+                💳 Charge Card
+            </button>
+            <button onclick="closePaymentModal()" class="w-full bg-slate-600 hover:bg-slate-500 text-white font-bold py-3 px-6 rounded-lg transition">
+                Cancel
+            </button>
+        </div>
+    </div>
+
+    <!-- Void Confirmation Modal -->
+    <div id="void-modal" class="hidden fixed inset-0 bg-black/70 backdrop-blur flex items-center justify-center z-50 p-4">
+        <div class="bg-slate-800 rounded-2xl p-8 max-w-md w-full border border-red-600/50">
+            <h3 class="text-2xl font-bold text-red-400 mb-2">⚠️ VOID TICKET?</h3>
+            <div id="void-ticket-ref" class="text-sm text-slate-400 mb-4">T-0000</div>
+
+            <div class="mb-6">
+                <label class="block text-sm text-slate-300 mb-2">Reason (required):</label>
+                <textarea id="void-reason" class="w-full bg-slate-700 border border-slate-600 rounded-lg px-4 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-red-500"
+                          placeholder="Why are you voiding this ticket?" rows="3"></textarea>
+            </div>
+
+            <p class="text-xs text-red-400 mb-4">This cannot be undone.</p>
+
+            <button onclick="confirmVoid()" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-6 rounded-lg transition mb-3">
+                ✓ CONFIRM VOID
+            </button>
+            <button onclick="closeVoidModal()" class="w-full bg-slate-600 hover:bg-slate-500 text-white font-bold py-3 px-6 rounded-lg transition">
+                Cancel
+            </button>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script>
+    let refreshInterval;
+    let currentPaymentTicketId = null;
+    let currentVoidTicketId = null;
+    let webPayments = null;
+
+    // Initialize Square Web Payments
+    async function initSquarePayments() {
+        try {
+            const response = await fetch('/api/square-init');
+            const data = await response.json();
+
+            webPayments = Square.payments(data.app_id, data.location_id);
+            const card = await webPayments.card();
+            await card.attach('#sq-payment-form');
+        } catch (e) {
+            console.error('Square init error:', e);
+        }
+    }
+
+    async function loadQueue() {
+        try {
+            const res = await fetch('/api/queue-today');
+            const data = await res.json();
+
+            document.getElementById('count-waiting').textContent = data.count_waiting;
+            document.getElementById('count-working').textContent = data.count_working;
+            document.getElementById('count-done').textContent = data.count_done;
+
+            renderSection('section-waiting', data.tickets.filter(t => t.status === 'queued'));
+            renderSection('section-working', data.tickets.filter(t => t.status === 'in_progress'));
+            renderSection('section-done', data.tickets.filter(t => t.status === 'done'));
+        } catch (e) {
+            console.error('Queue load error:', e);
+        }
+    }
+
+    function renderSection(sectionId, tickets) {
+        const section = document.getElementById(sectionId);
+        if (!tickets || tickets.length === 0) {
+            section.innerHTML = '<div class="text-center text-slate-400 py-8 text-sm">No cars</div>';
+            return;
+        }
+
+        section.innerHTML = tickets.map(t => {
+            if (sectionId === 'section-working') {
+                const urgentClass = t.urgent ? 'urgent-glow border-red-400/50' : 'glow-amber border-amber-400/30';
+                const pickupLine = t.pickup_time ? `<div class="text-sm text-slate-300 mt-2">📍 Pickup: ${formatTime(t.pickup_time)}</div>` : '';
+
+                return `
+                    <div class="bg-slate-600/80 backdrop-blur border ${urgentClass} rounded-xl p-4 ${t.urgent ? 'border-red-400/50' : ''}">
+                        <div class="flex items-start justify-between mb-3">
+                            <div>
+                                <div class="text-xs text-slate-300 font-mono">${t.ticket_ref}</div>
+                                <div class="text-lg font-bold text-white mt-1">${t.service_name}</div>
+                                ${t.vehicle_type === 'suv' ? '<div class="text-sm text-slate-400">🚐 SUV/Van</div>' : '<div class="text-sm text-slate-400">🚙 Sedan</div>'}
+                            </div>
+                            <div class="text-right">
+                                ${t.urgent ? '<div class="text-xs bg-red-600 text-white px-2 py-1 rounded font-bold mb-1">URGENT</div>' : ''}
+                                <div class="text-2xl font-black text-amber-400 timer" id="timer-${t.id}">
+                                    ${formatMinutes(t.remaining_minutes)}
+                                </div>
+                            </div>
+                        </div>
+
+                        ${pickupLine}
+
+                        <div class="w-full bg-slate-700 rounded-full h-2 overflow-hidden mb-4">
+                            <div class="bg-gradient-to-r from-amber-400 to-amber-500 h-full transition-all duration-500"
+                                 style="width: ${100 - (t.remaining_minutes / (t.duration_minutes || 45) * 100)}%"></div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2">
+                            <button onclick="completeEarly(${t.id})"
+                                    class="bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white font-bold py-2 px-3 rounded-lg transition text-sm tap-highlight">
+                                ✅ DONE
+                            </button>
+                            ${!t.member_id ? `<button onclick="openPaymentModal(${t.id}, '${t.ticket_ref}', ${t.service_price})"
+                                    class="bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-bold py-2 px-3 rounded-lg transition text-sm tap-highlight">
+                                💳 PAY
+                            </button>` : ''}
+                            <button onclick="openVoidModal(${t.id}, '${t.ticket_ref}')"
+                                    class="col-span-${!t.member_id ? '1' : '2'} bg-red-600/20 hover:bg-red-600/40 text-red-300 hover:text-red-200 font-bold py-2 px-3 rounded-lg transition text-sm tap-highlight border border-red-600/50">
+                                ❌
+                            </button>
+                        </div>
+                    </div>
+                `;
+            } else if (sectionId === 'section-waiting') {
+                const urgentClass = t.urgent ? 'border-red-400/50 border-2' : 'border-blue-400/30';
+                const urgentLabel = t.urgent ? '<div class="text-xs bg-red-600 text-white px-2 py-1 rounded font-bold">URGENT (15 min)</div>' : '';
+
+                return `
+                    <div class="bg-slate-600/80 backdrop-blur border ${urgentClass} rounded-xl p-4">
+                        <div class="flex items-start justify-between mb-3">
+                            <div>
+                                <div class="text-xs text-slate-300 font-mono">${t.ticket_ref}</div>
+                                <div class="text-lg font-bold text-white mt-1">${t.service_name}</div>
+                                ${t.vehicle_type === 'suv' ? '<div class="text-sm text-slate-400">🚐 SUV/Van</div>' : '<div class="text-sm text-slate-400">🚙 Sedan</div>'}
+                            </div>
+                            <div class="text-right">
+                                ${urgentLabel}
+                                <div class="text-xl font-bold text-blue-400 mt-${urgentLabel ? '2' : '0'}">${t.duration_minutes}m</div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2">
+                            <button onclick="startTicket(${t.id})"
+                                    class="col-span-2 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-bold py-2 px-4 rounded-lg transition text-sm tap-highlight">
+                                ▶ START
+                            </button>
+                        </div>
+                    </div>
+                `;
+            } else { // done
+                return `
+                    <div class="bg-slate-600/40 backdrop-blur border border-green-400/20 rounded-xl p-3 opacity-75 hover:opacity-100 transition">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <div class="text-xs text-slate-300 font-mono">${t.ticket_ref}</div>
+                                <div class="font-bold text-white text-sm">${t.service_name}</div>
+                                <div class="text-xs text-slate-400 mt-1">
+                                    ${t.vehicle_type === 'suv' ? '🚐' : '🚙'}
+                                    ${t.paid_at ? '✓ Paid' : ''}
+                                </div>
+                            </div>
+                            <span class="text-2xl">✓</span>
+                        </div>
+                    </div>
+                `;
+            }
+        }).join('');
+    }
+
+    function formatMinutes(minutes) {
+        if (!minutes) return '0:00';
+        const mins = Math.floor(minutes);
+        const secs = Math.round((minutes - mins) * 60);
+        return `${mins}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function formatTime(isoTime) {
+        if (!isoTime) return '';
+        const date = new Date(isoTime);
+        const hours = String(date.getHours()).padStart(2, '0');
+        const mins = String(date.getMinutes()).padStart(2, '0');
+        return `${hours}:${mins}`;
+    }
+
+    function completeEarly(ticketId) {
+        fetch('/api/complete-early', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ticket_id: ticketId })
+        }).then(() => setTimeout(loadQueue, 300));
+    }
+
+    function openPaymentModal(ticketId, ticketRef, amount) {
+        currentPaymentTicketId = ticketId;
+        document.getElementById('payment-ticket-ref').textContent = `${ticketRef} • $${parseFloat(amount).toFixed(2)}`;
+        document.getElementById('payment-modal').classList.remove('hidden');
+    }
+
+    function closePaymentModal() {
+        document.getElementById('payment-modal').classList.add('hidden');
+        currentPaymentTicketId = null;
+    }
+
+    async function chargeCard() {
+        if (!webPayments || !currentPaymentTicketId) return;
+
+        try {
+            const card = await webPayments.card();
+            const result = await card.tokenize();
+
+            if (result.status === 'OK') {
+                const ticket = document.querySelector(`[data-ticket-id="${currentPaymentTicketId}"]`);
+                const amount = parseInt(ticket.dataset.amount);
+
+                const response = await fetch('/api/charge-square', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        ticket_id: currentPaymentTicketId,
+                        amount_cents: amount,
+                        source_id: result.token
+                    })
+                });
+
+                const data = await response.json();
+                if (data.ok) {
+                    closePaymentModal();
+                    setTimeout(loadQueue, 500);
+                } else {
+                    alert('Payment failed: ' + data.error);
+                }
+            }
+        } catch (e) {
+            alert('Payment error: ' + e.message);
+        }
+    }
+
+    function openVoidModal(ticketId, ticketRef) {
+        currentVoidTicketId = ticketId;
+        document.getElementById('void-ticket-ref').textContent = ticketRef;
+        document.getElementById('void-reason').value = '';
+        document.getElementById('void-modal').classList.remove('hidden');
+    }
+
+    function closeVoidModal() {
+        document.getElementById('void-modal').classList.add('hidden');
+        currentVoidTicketId = null;
+    }
+
+    function confirmVoid() {
+        const reason = document.getElementById('void-reason').value.trim();
+        if (!reason) {
+            alert('Please enter a reason for voiding.');
+            return;
+        }
+
+        fetch('/api/void-ticket', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ticket_id: currentVoidTicketId, reason })
+        }).then(() => {
+            closeVoidModal();
+            setTimeout(loadQueue, 300);
+        });
+    }
+
+    function startTicket(ticketId) {
+        // Already auto-started on creation, just refresh
+        loadQueue();
+    }
+
+    // Initialize
+    initSquarePayments();
+    loadQueue();
+    refreshInterval = setInterval(loadQueue, 2000);
+
+    window.addEventListener('beforeunload', () => clearInterval(refreshInterval));
+    </script>
+
+</body>
+</html>

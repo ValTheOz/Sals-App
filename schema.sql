@@ -71,9 +71,19 @@ CREATE TABLE IF NOT EXISTS sas_tickets (
     service_price   NUMERIC(8,2) NOT NULL,
     duration_minutes INTEGER,      -- estimated time for this service
     -- Status
-    status          VARCHAR(20) DEFAULT 'queued',    -- queued, in_progress, done, cancelled
+    status          VARCHAR(20) DEFAULT 'queued',    -- queued, in_progress, done, cancelled, voided
     source          VARCHAR(20) DEFAULT 'walk_in',   -- walk_in, mobile, member_portal
     notes           TEXT,
+    -- Service flags
+    urgent          BOOLEAN DEFAULT FALSE,           -- URGENT/priority service
+    pickup_time     TIMESTAMPTZ,                      -- scheduled pickup time
+    -- Payment (walk-ins only)
+    payment_method  VARCHAR(50),                      -- 'square', 'cash', 'brentwood' (members)
+    payment_amount  NUMERIC(8,2),                     -- amount charged
+    square_payment_id VARCHAR(255),                   -- Square API payment ID
+    paid_at         TIMESTAMPTZ,                      -- when payment was processed
+    -- Void tracking
+    void_reason     TEXT,                             -- reason for cancellation
     -- Timestamps
     queued_at       TIMESTAMPTZ DEFAULT NOW(),
     started_at      TIMESTAMPTZ,
