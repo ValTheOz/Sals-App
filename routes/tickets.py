@@ -319,6 +319,29 @@ def api_complete_early():
     return jsonify({"ok": True})
 
 
+@tickets_bp.route("/square-callback")
+def square_callback():
+    """Square POS API returns here after payment. Auto-marks ticket paid."""
+    status = request.args.get("status")
+    ticket_id = request.args.get("ticket_id")
+    transaction_id = request.args.get("transaction_id", "")
+
+    if status == "ok" and ticket_id:
+        execute("""
+            UPDATE sas_tickets
+            SET payment_method = 'square', paid_at = NOW(),
+                square_payment_id = %s, updated_at = NOW()
+            WHERE id = %s
+        """, (transaction_id or "pos-paid", int(ticket_id)))
+        flash(f"Payment recorded ✓", "success")
+    elif status == "cancel":
+        flash("Payment cancelled", "warning")
+    else:
+        flash("Payment failed — try again", "error")
+
+    return redirect(url_for("tickets.queue"))
+
+
 @tickets_bp.route("/api/mark-paid", methods=["POST"])
 def api_mark_paid():
     """Mark a guest/card ticket as paid after charging on Square terminal."""
