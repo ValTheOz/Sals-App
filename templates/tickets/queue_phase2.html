@@ -83,16 +83,21 @@
     <!-- Payment Modal -->
     <div id="payment-modal" class="hidden fixed inset-0 bg-black/70 backdrop-blur flex items-center justify-center z-50 p-4">
         <div class="bg-[#1a2f5c] rounded-2xl p-8 max-w-md w-full border border-[#3C507D]/60">
-            <h3 class="text-2xl font-bold text-white mb-2">Charge Card</h3>
-            <div id="payment-ticket-ref" class="text-sm text-[#D9CBC2]/70 mb-6"></div>
+            <h3 class="text-2xl font-bold text-white mb-1">Charge Card / Cobrar</h3>
+            <div id="payment-ticket-ref" class="text-sm text-[#D9CBC2]/70 mb-1"></div>
+            <div class="text-4xl font-black text-green-400 mb-6" id="payment-amount-display"></div>
 
-            <div id="sq-payment-form" class="mb-6"></div>
+            <p class="text-[#D9CBC2]/80 mb-6 text-sm">
+                Charge the customer on your <strong>Square terminal</strong>, then tap <strong>Mark as Paid</strong> to record it here.
+                <br><br>
+                <span class="text-[#D9CBC2]/50">Cobre al cliente en su terminal Square, luego toque "Pagado".</span>
+            </p>
 
-            <button id="sq-charge-button" class="w-full bg-gradient-to-r from-[#E0C58F] to-[#c9a86f] hover:from-[#ecd4a3] hover:to-[#d4b378] text-[#112250] font-bold py-3 px-6 rounded-lg transition mb-3">
-                💳 Charge Card
+            <button onclick="markPaid()" class="w-full bg-gradient-to-r from-[#E0C58F] to-[#c9a86f] hover:from-[#ecd4a3] hover:to-[#d4b378] text-[#112250] font-bold py-4 px-6 rounded-xl transition text-lg mb-3">
+                ✅ Mark as Paid / Pagado
             </button>
             <button onclick="closePaymentModal()" class="w-full bg-[#3C507D]/60 hover:bg-[#4a6291] text-white font-bold py-3 px-6 rounded-lg transition">
-                Cancel
+                Cancel / Cancelar
             </button>
         </div>
     </div>
@@ -127,18 +132,8 @@
     let currentVoidTicketId = null;
     let webPayments = null;
 
-    // Initialize Square Web Payments
     async function initSquarePayments() {
-        try {
-            const response = await fetch('/api/square-init');
-            const data = await response.json();
-
-            webPayments = Square.payments(data.app_id, data.location_id);
-            const card = await webPayments.card();
-            await card.attach('#sq-payment-form');
-        } catch (e) {
-            console.error('Square init error:', e);
-        }
+        // Payments handled via physical Square terminal — no SDK needed
     }
 
     async function loadQueue() {
@@ -287,7 +282,8 @@
 
     function openPaymentModal(ticketId, ticketRef, amount) {
         currentPaymentTicketId = ticketId;
-        document.getElementById('payment-ticket-ref').textContent = `${ticketRef} • $${parseFloat(amount).toFixed(2)}`;
+        document.getElementById('payment-ticket-ref').textContent = `${ticketRef}`;
+        document.getElementById('payment-amount-display').textContent = `$${parseFloat(amount).toFixed(2)}`;
         document.getElementById('payment-modal').classList.remove('hidden');
     }
 
@@ -296,37 +292,17 @@
         currentPaymentTicketId = null;
     }
 
-    async function chargeCard() {
-        if (!webPayments || !currentPaymentTicketId) return;
-
-        try {
-            const card = await webPayments.card();
-            const result = await card.tokenize();
-
-            if (result.status === 'OK') {
-                const ticket = document.querySelector(`[data-ticket-id="${currentPaymentTicketId}"]`);
-                const amount = parseInt(ticket.dataset.amount);
-
-                const response = await fetch('/api/charge-square', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        ticket_id: currentPaymentTicketId,
-                        amount_cents: amount,
-                        source_id: result.token
-                    })
-                });
-
-                const data = await response.json();
-                if (data.ok) {
-                    closePaymentModal();
-                    setTimeout(loadQueue, 500);
-                } else {
-                    alert('Payment failed: ' + data.error);
-                }
-            }
-        } catch (e) {
-            alert('Payment error: ' + e.message);
+    async function markPaid() {
+        if (!currentPaymentTicketId) return;
+        const res = await fetch('/api/mark-paid', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ticket_id: currentPaymentTicketId })
+        });
+        const data = await res.json();
+        if (data.ok) {
+            closePaymentModal();
+            setTimeout(loadQueue, 300);
         }
     }
 

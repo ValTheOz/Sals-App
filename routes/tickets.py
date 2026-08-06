@@ -52,10 +52,26 @@ def create_ticket():
     # itself — the column is an integer foreign key. Validate defensively so a
     # stale/garbled value can never crash the insert.
     raw_member_id = request.form.get("member_id", "").strip()
+    raw_member_ref = request.form.get("member_ref_text", "").strip()
     member_id = None
+
+    # Try existing DB member first
     if raw_member_id.isdigit():
         if query_one("SELECT id FROM sas_members WHERE id = %s", (int(raw_member_id),)):
             member_id = int(raw_member_id)
+
+    # If member ref was typed but not in DB yet, auto-create a minimal record
+    if not member_id and raw_member_ref:
+        existing = query_one("SELECT id FROM sas_members WHERE member_ref = %s", (raw_member_ref,))
+        if existing:
+            member_id = existing["id"]
+        else:
+            new_m = insert_returning("""
+                INSERT INTO sas_members (member_ref, full_name, is_active)
+                VALUES (%s, %s, TRUE) RETURNING id
+            """, (raw_member_ref, f"Member #{raw_member_ref}"))
+            if new_m:
+                member_id = new_m["id"]
 
     customer_name = request.form.get("customer_name", "").strip() or None
     customer_phone = request.form.get("customer_phone", "").strip() or None
@@ -300,6 +316,19 @@ def api_complete_early():
     """, (ticket_id,))
 
     _try_send_sms(ticket_id)
+    return jsonify({"ok": True})
+
+
+@tickets_bp.route("/api/mark-paid", methods=["POST"])
+def api_mark_paid():
+    """Mark a guest/card ticket as paid after charging on Square terminal."""
+    data = request.get_json()
+    ticket_id = int(data["ticket_id"])
+    execute("""
+        UPDATE sas_tickets
+        SET payment_method = 'square', paid_at = NOW(), updated_at = NOW()
+        WHERE id = %s
+    """, (ticket_id,))
     return jsonify({"ok": True})
 
 
