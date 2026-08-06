@@ -186,7 +186,9 @@ def api_queue_today():
     """Real-time queue data with time calculations for the queue display."""
     tickets = query("""
         SELECT t.id, t.ticket_ref, t.status, t.service_price, t.duration_minutes,
-               t.started_at, t.completed_at,
+               t.started_at, t.completed_at, t.pickup_time, t.urgent,
+               t.member_id, t.customer_name, t.payment_method, t.paid_at,
+               t.vehicle_type,
                s.name as service_name,
                m.full_name as member_name, m.member_ref
         FROM sas_tickets t

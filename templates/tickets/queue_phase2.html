@@ -166,73 +166,80 @@
         }
 
         section.innerHTML = tickets.map(t => {
+            const isMember = !!t.member_id;
+            const displayName = t.member_name || t.customer_name || 'Guest';
+            const memberBadge = isMember
+                ? `<div class="flex items-center gap-2 mt-1">
+                     <span class="bg-blue-600 text-white text-xs font-bold px-2 py-0.5 rounded-full">👤 ${t.member_ref || 'Member'}</span>
+                     <span class="text-sm text-blue-200 font-bold">${displayName}</span>
+                   </div>`
+                : `<div class="mt-2 bg-red-600 text-white text-xs font-black px-3 py-1.5 rounded-lg animate-pulse text-center">
+                     ⚠️ NO MEMBER # — MUST CHARGE CARD BEFORE DONE
+                   </div>`;
+
+            const pickupLine = t.pickup_time
+                ? `<div class="text-sm text-[#F5F0E9]/80 mt-2">⏰ Due back: <span class="font-bold text-yellow-300">${formatTime(t.pickup_time)}</span></div>`
+                : '';
+
             if (sectionId === 'section-working') {
                 const urgentClass = t.urgent ? 'urgent-glow border-red-400/50' : 'glow-amber border-amber-400/30';
-                const pickupLine = t.pickup_time ? `<div class="text-sm text-[#F5F0E9]/80 mt-2">📍 Pickup: ${formatTime(t.pickup_time)}</div>` : '';
-
                 return `
-                    <div class="bg-[#3C507D]/70 backdrop-blur border ${urgentClass} rounded-xl p-4 ${t.urgent ? 'border-red-400/50' : ''}">
-                        <div class="flex items-start justify-between mb-3">
-                            <div>
-                                <div class="text-xs text-[#F5F0E9]/80 font-mono">${t.ticket_ref}</div>
-                                <div class="text-lg font-bold text-white mt-1">${t.service_name}</div>
-                                ${t.vehicle_type === 'suv' ? '<div class="text-sm text-[#D9CBC2]/70">🚐 SUV/Van</div>' : '<div class="text-sm text-[#D9CBC2]/70">🚙 Sedan</div>'}
+                    <div class="bg-[#3C507D]/70 backdrop-blur border ${urgentClass} rounded-xl p-4">
+                        <div class="flex items-start justify-between mb-2">
+                            <div class="flex-1">
+                                <div class="text-xs text-[#F5F0E9]/60 font-mono">${t.ticket_ref}</div>
+                                <div class="text-lg font-bold text-white mt-0.5">${t.service_name}</div>
+                                <div class="text-sm text-[#D9CBC2]/70">${t.vehicle_type === 'suv' ? '🚐 SUV/Van' : '🚙 Sedan'}</div>
+                                ${memberBadge}
+                                ${pickupLine}
                             </div>
-                            <div class="text-right">
+                            <div class="text-right ml-3">
                                 ${t.urgent ? '<div class="text-xs bg-red-600 text-white px-2 py-1 rounded font-bold mb-1">URGENT</div>' : ''}
-                                <div class="text-2xl font-black text-amber-400 timer" id="timer-${t.id}">
-                                    ${formatMinutes(t.remaining_minutes)}
-                                </div>
+                                <div class="text-2xl font-black text-amber-400 timer" id="timer-${t.id}">${formatMinutes(t.remaining_minutes)}</div>
+                                <div class="text-xs text-[#D9CBC2]/50">remaining</div>
                             </div>
                         </div>
 
-                        ${pickupLine}
-
-                        <div class="w-full bg-[#3C507D]/50 rounded-full h-2 overflow-hidden mb-4">
+                        <div class="w-full bg-[#3C507D]/50 rounded-full h-2 overflow-hidden mb-3">
                             <div class="bg-gradient-to-r from-amber-400 to-amber-500 h-full transition-all duration-500"
-                                 style="width: ${100 - (t.remaining_minutes / (t.duration_minutes || 45) * 100)}%"></div>
+                                 style="width: ${Math.min(100, 100 - (t.remaining_minutes / (t.duration_minutes || 45) * 100))}%"></div>
                         </div>
 
                         <div class="grid grid-cols-2 gap-2">
                             <button onclick="completeEarly(${t.id})"
-                                    class="bg-gradient-to-r from-[#E0C58F] to-[#c9a86f] hover:from-[#ecd4a3] hover:to-[#d4b378] text-[#112250] font-bold py-2 px-3 rounded-lg transition text-sm tap-highlight">
+                                    class="bg-gradient-to-r from-[#E0C58F] to-[#c9a86f] text-[#112250] font-bold py-2 px-3 rounded-lg transition text-sm tap-highlight">
                                 ✅ DONE
                             </button>
-                            ${!t.member_id ? `<button onclick="openPaymentModal(${t.id}, '${t.ticket_ref}', ${t.service_price})"
-                                    class="bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-bold py-2 px-3 rounded-lg transition text-sm tap-highlight">
-                                💳 PAY
-                            </button>` : ''}
+                            <button onclick="openPaymentModal(${t.id}, '${t.ticket_ref}', ${t.service_price})"
+                                    class="bg-gradient-to-r from-blue-500 to-blue-600 text-white font-bold py-2 px-3 rounded-lg transition text-sm tap-highlight ${isMember ? 'opacity-40' : ''}">
+                                💳 CHARGE
+                            </button>
                             <button onclick="openVoidModal(${t.id}, '${t.ticket_ref}')"
-                                    class="col-span-${!t.member_id ? '1' : '2'} bg-red-600/20 hover:bg-red-600/40 text-red-300 hover:text-red-200 font-bold py-2 px-3 rounded-lg transition text-sm tap-highlight border border-red-600/50">
-                                ❌
+                                    class="col-span-2 bg-red-600/20 hover:bg-red-600/40 text-red-300 font-bold py-1.5 px-3 rounded-lg transition text-sm tap-highlight border border-red-600/50">
+                                ❌ Void
                             </button>
                         </div>
                     </div>
                 `;
             } else if (sectionId === 'section-waiting') {
-                const urgentClass = t.urgent ? 'border-red-400/50 border-2' : 'border-blue-400/30';
-                const urgentLabel = t.urgent ? '<div class="text-xs bg-red-600 text-white px-2 py-1 rounded font-bold">URGENT (15 min)</div>' : '';
-
                 return `
-                    <div class="bg-[#3C507D]/70 backdrop-blur border ${urgentClass} rounded-xl p-4">
-                        <div class="flex items-start justify-between mb-3">
-                            <div>
-                                <div class="text-xs text-[#F5F0E9]/80 font-mono">${t.ticket_ref}</div>
-                                <div class="text-lg font-bold text-white mt-1">${t.service_name}</div>
-                                ${t.vehicle_type === 'suv' ? '<div class="text-sm text-[#D9CBC2]/70">🚐 SUV/Van</div>' : '<div class="text-sm text-[#D9CBC2]/70">🚙 Sedan</div>'}
+                    <div class="bg-[#3C507D]/70 backdrop-blur border ${t.urgent ? 'border-red-400/50 border-2' : 'border-blue-400/30'} rounded-xl p-4">
+                        <div class="flex items-start justify-between mb-2">
+                            <div class="flex-1">
+                                <div class="text-xs text-[#F5F0E9]/60 font-mono">${t.ticket_ref}</div>
+                                <div class="text-lg font-bold text-white mt-0.5">${t.service_name}</div>
+                                <div class="text-sm text-[#D9CBC2]/70">${t.vehicle_type === 'suv' ? '🚐 SUV/Van' : '🚙 Sedan'}</div>
+                                ${memberBadge}
+                                ${pickupLine}
                             </div>
                             <div class="text-right">
-                                ${urgentLabel}
-                                <div class="text-xl font-bold text-blue-400 mt-${urgentLabel ? '2' : '0'}">${t.duration_minutes}m</div>
+                                ${t.urgent ? '<div class="text-xs bg-red-600 text-white px-2 py-1 rounded font-bold">URGENT</div>' : ''}
                             </div>
                         </div>
-
-                        <div class="grid grid-cols-2 gap-2">
-                            <button onclick="startTicket(${t.id})"
-                                    class="col-span-2 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-bold py-2 px-4 rounded-lg transition text-sm tap-highlight">
-                                ▶ START
-                            </button>
-                        </div>
+                        <button onclick="startTicket(${t.id})"
+                                class="w-full bg-gradient-to-r from-blue-500 to-blue-600 text-white font-bold py-2 px-4 rounded-lg transition text-sm tap-highlight">
+                            ▶ START
+                        </button>
                     </div>
                 `;
             } else { // done
@@ -242,9 +249,9 @@
                             <div>
                                 <div class="text-xs text-[#F5F0E9]/80 font-mono">${t.ticket_ref}</div>
                                 <div class="font-bold text-white text-sm">${t.service_name}</div>
-                                <div class="text-xs text-[#D9CBC2]/70 mt-1">
-                                    ${t.vehicle_type === 'suv' ? '🚐' : '🚙'}
-                                    ${t.paid_at ? '✓ Paid' : ''}
+                                <div class="text-xs mt-1">
+                                    ${isMember ? `<span class="text-blue-300">👤 ${t.member_ref}</span>` : '<span class="text-green-300">💳 Card</span>'}
+                                    <span class="text-[#D9CBC2]/50 ml-1">${displayName}</span>
                                 </div>
                             </div>
                             <span class="text-2xl">✓</span>
