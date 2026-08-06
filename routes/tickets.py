@@ -312,8 +312,7 @@ def api_void_ticket():
 def api_charge_square():
     """Process Square payment for walk-in ticket."""
     import os
-    from squareup.client import Client
-    from squareup.api.transactions_api import TransactionsApi
+    from square import Square as Client
 
     data = request.get_json()
     ticket_id = int(data["ticket_id"])
