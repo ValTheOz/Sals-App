@@ -311,18 +311,28 @@
     }
 
     function renderAddons() {
+        // Add-ons = services marked addon + Interior Detail (can combine with Exterior Wash)
         const addons = services.filter(s => s.service_type === 'addon');
-        if (!addons.length) {
+        const interiorDetail = services.find(s => s.slug === 'interior-detail' || s.name === 'Interior Detail Only');
+        const allAddons = interiorDetail ? [interiorDetail, ...addons] : addons;
+
+        if (!allAddons.length) {
             document.getElementById('addons-list').innerHTML = '<div class="col-span-2 text-xs text-[#D9CBC2]/30 text-center py-2">No add-ons available</div>';
             return;
         }
-        document.getElementById('addons-list').innerHTML = addons.map(s => `
+        document.getElementById('addons-list').innerHTML = allAddons.map(s => {
+            const hasVehiclePrice = parseFloat(s.price_suv) !== parseFloat(s.price_sedan);
+            const priceLabel = hasVehiclePrice
+                ? `+$${parseFloat(s.price_sedan).toFixed(0)} sedan · $${parseFloat(s.price_suv).toFixed(0)} SUV`
+                : `+$${parseFloat(s.price_sedan).toFixed(0)}`;
+            return `
             <button type="button" class="addon-btn text-left p-3 bg-[#3C507D]/40 hover:bg-[#4a6291] rounded-xl transition tap-highlight border-2 border-transparent"
-                    data-addon-id="${s.id}" data-addon-price="${s.price_sedan}" onclick="toggleAddon(${s.id}, ${s.price_sedan}, this)">
+                    data-addon-id="${s.id}" data-price-sedan="${s.price_sedan}" data-price-suv="${s.price_suv}"
+                    onclick="toggleAddon(${s.id}, this)">
                 <div class="text-sm font-bold text-white">${getEmoji(s.name)} ${s.name}</div>
-                <div class="text-xs text-yellow-300 font-bold mt-0.5">+$${parseFloat(s.price_sedan).toFixed(0)}</div>
-            </button>
-        `).join('');
+                <div class="text-xs text-yellow-300 font-bold mt-0.5">${priceLabel}</div>
+            </button>`;
+        }).join('');
 
         const form = document.querySelector('form');
         if (!document.getElementById('addon-inputs')) {
@@ -343,17 +353,16 @@
         updateSummary();
     }
 
-    function toggleAddon(id, price, el) {
+    function toggleAddon(id, el) {
         if (selectedAddons.has(id)) {
             selectedAddons.delete(id);
-            el.classList.remove('border-yellow-400');
+            el.classList.remove('border-yellow-400', 'bg-yellow-900/30');
             el.classList.add('border-transparent');
         } else {
             selectedAddons.add(id);
             el.classList.remove('border-transparent');
-            el.classList.add('border-yellow-400');
+            el.classList.add('border-yellow-400', 'bg-yellow-900/30');
         }
-        // Sync hidden inputs
         const container = document.getElementById('addon-inputs');
         if (container) {
             container.innerHTML = [...selectedAddons].map(aid =>
@@ -446,9 +455,12 @@
 
     function getAddonTotal() {
         return [...selectedAddons].reduce((sum, id) => {
-            const s = services.find(sv => sv.id === id);
-            if (!s) return sum;
-            return sum + (selectedVehicleType === 'suv' ? parseFloat(s.price_suv) : parseFloat(s.price_sedan));
+            const btn = document.querySelector(`.addon-btn[data-addon-id="${id}"]`);
+            if (!btn) return sum;
+            const price = selectedVehicleType === 'suv'
+                ? parseFloat(btn.dataset.priceSuv || btn.dataset.priceSedan)
+                : parseFloat(btn.dataset.priceSedan);
+            return sum + (isNaN(price) ? 0 : price);
         }, 0);
     }
 

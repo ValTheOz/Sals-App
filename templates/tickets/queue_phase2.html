@@ -287,21 +287,17 @@
         document.getElementById('payment-ticket-ref').textContent = ticketRef;
         document.getElementById('payment-amount-display').textContent = `$${parseFloat(amount).toFixed(2)}`;
 
-        // Build Square POS URL — opens Square app on iPad with amount pre-filled
+        // Build Square POS URL — stripped to bare minimum required fields
         const callbackUrl = `${window.location.origin}/square-callback?ticket_id=${ticketId}`;
         const posData = {
             amount_money: { amount: Math.round(parseFloat(amount) * 100), currency_code: 'USD' },
             callback_url: callbackUrl,
             client_id: 'sq0idp-UC61TK-Z1DIi-EzBGXzztg',
             version: '1.3',
-            notes: ticketRef,
-            options: { supported_tender_types: ['CREDIT_CARD','DEBIT_CARD','APPLE_PAY','GOOGLE_PAY','CASH'] }
+            notes: ticketRef
         };
-        // Must be base64 of UTF-8 JSON, then URL-encoded
-        const jsonStr = JSON.stringify(posData);
-        const encoded = btoa(encodeURIComponent(jsonStr).replace(/%([0-9A-F]{2})/g,
-            (_, p1) => String.fromCharCode(parseInt(p1, 16))));
-        document.getElementById('square-pos-btn').href = `square-commerce-v1://payment/create?data=${encodeURIComponent(encoded)}`;
+        const encoded = btoa(JSON.stringify(posData));
+        document.getElementById('square-pos-btn').href = `square-commerce-v1://payment/create?data=${encoded}`;
 
         document.getElementById('payment-modal').classList.remove('hidden');
     }
