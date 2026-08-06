@@ -65,7 +65,16 @@ def create_ticket():
     source = request.form.get("source", "walk_in")
     addon_ids = request.form.getlist("addon_ids")
     urgent = request.form.get("urgent", "false").lower() == "true"
-    pickup_time = request.form.get("pickup_time") or None
+    # pickup_time arrives as "HH:MM" — combine with today's date for a full timestamp
+    pickup_time_raw = request.form.get("pickup_time", "").strip()
+    pickup_time = None
+    if pickup_time_raw:
+        from datetime import datetime, date
+        try:
+            t = datetime.strptime(pickup_time_raw, "%H:%M").time()
+            pickup_time = datetime.combine(date.today(), t)
+        except ValueError:
+            pickup_time = None
 
     # Get service price, duration, and addon names
     svc = query_one("""
