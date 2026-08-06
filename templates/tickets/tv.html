@@ -66,10 +66,22 @@
 
     </div>
 
-    <!-- Bottom ticker -->
-    <div class="border-t border-white/10 py-3 overflow-hidden bg-[#0a1428]">
-        <div class="whitespace-nowrap ticker text-white/50 text-sm tracking-widest uppercase" id="ticker-text">
-            SAL'S DETAILED SHINE &nbsp;&nbsp;•&nbsp;&nbsp; Brentwood Country Club &nbsp;&nbsp;•&nbsp;&nbsp; Thank you for your patience / Gracias por su paciencia &nbsp;&nbsp;•&nbsp;&nbsp;
+    <!-- Bottom bar: ticker + Spotify -->
+    <div class="border-t border-white/10 bg-[#0a1428] flex items-center gap-4 px-6" style="height:90px;">
+        <!-- Spotify embed -->
+        <div class="flex-shrink-0">
+            <iframe id="spotify-embed"
+                src="https://open.spotify.com/embed/playlist/37i9dQZF1DX4sWSpwq3LiO?utm_source=generator&theme=0"
+                width="300" height="80" frameborder="0"
+                allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+                loading="lazy" style="border-radius:10px;">
+            </iframe>
+        </div>
+        <!-- Ticker -->
+        <div class="flex-1 overflow-hidden">
+            <div class="whitespace-nowrap ticker text-white/40 text-sm tracking-widest uppercase">
+                SAL'S DETAILED SHINE &nbsp;&nbsp;•&nbsp;&nbsp; Brentwood Country Club &nbsp;&nbsp;•&nbsp;&nbsp; Thank you for your patience / Gracias por su paciencia &nbsp;&nbsp;•&nbsp;&nbsp;
+            </div>
         </div>
     </div>
 

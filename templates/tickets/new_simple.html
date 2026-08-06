@@ -282,38 +282,54 @@
         renderAddons();
     }
 
+    const SERVICE_DESCRIPTIONS = {
+        'Super Wash':          'Exterior wash + interior vacuum + window cleaning + tire cleaning',
+        'Lavado Super':        'Exterior wash + interior vacuum + window cleaning + tire cleaning',
+        'Deluxe Polish':       'Super Wash + interior wipe down, console cleaning, tire dressing, express wax & polish',
+        'Executive Detail':    'Full detail — deep interior, upholstery shampoo, clay bar, premium wax & leather conditioning',
+        'Exterior Wash Only':  'Quick exterior hand wash, wheels, and tire dressing only',
+        'Interior Detail Only':'Full interior vacuum, carpet & upholstery shampoo, surface conditioning',
+    };
+
     function renderServices() {
         const main = services.filter(s => s.service_type !== 'addon');
-        document.getElementById('services-container').innerHTML = main.map(s => `
-            <button type="button" class="service-btn bg-[#3C507D]/60 hover:bg-[#4a6291] rounded-2xl p-4 text-center transition tap-highlight"
+        document.getElementById('services-container').innerHTML = main.map(s => {
+            const desc = SERVICE_DESCRIPTIONS[s.name] || '';
+            return `
+            <button type="button" class="service-btn col-span-1 bg-[#3C507D]/60 hover:bg-[#4a6291] rounded-2xl p-4 text-left transition tap-highlight"
                     onclick="selectService(${s.id}, this)">
-                <div class="text-3xl mb-1">${getEmoji(s.name)}</div>
-                <div class="font-bold text-sm leading-tight">${s.name}</div>
-                <div class="text-xs text-yellow-300 font-bold mt-1" id="svc-price-${s.id}">
-                    $${s.price_sedan} / $${s.price_suv}
+                <div class="text-2xl mb-1">${getEmoji(s.name)}</div>
+                <div class="font-bold text-sm leading-tight text-white">${s.name}</div>
+                ${desc ? `<div class="text-xs text-[#D9CBC2]/60 mt-1 leading-snug">${desc}</div>` : ''}
+                <div class="text-sm text-yellow-300 font-black mt-2">
+                    $${parseFloat(s.price_sedan).toFixed(0)} <span class="text-xs font-normal text-[#D9CBC2]/50">sedan</span>
+                    &nbsp;·&nbsp;
+                    $${parseFloat(s.price_suv).toFixed(0)} <span class="text-xs font-normal text-[#D9CBC2]/50">SUV</span>
                 </div>
-                <div class="text-xs text-[#D9CBC2]/50">${s.duration_minutes}min</div>
             </button>
-        `).join('');
+        `}).join('');
     }
 
     function renderAddons() {
         const addons = services.filter(s => s.service_type === 'addon');
-        if (!addons.length) return;
-        document.getElementById('addons-container').classList.remove('hidden');
+        if (!addons.length) {
+            document.getElementById('addons-list').innerHTML = '<div class="col-span-2 text-xs text-[#D9CBC2]/30 text-center py-2">No add-ons available</div>';
+            return;
+        }
         document.getElementById('addons-list').innerHTML = addons.map(s => `
             <button type="button" class="addon-btn text-left p-3 bg-[#3C507D]/40 hover:bg-[#4a6291] rounded-xl transition tap-highlight border-2 border-transparent"
                     data-addon-id="${s.id}" data-addon-price="${s.price_sedan}" onclick="toggleAddon(${s.id}, ${s.price_sedan}, this)">
-                <div class="text-sm font-bold">${getEmoji(s.name)} ${s.name}</div>
-                <div class="text-xs text-yellow-300 font-bold">+$${s.price_sedan}</div>
+                <div class="text-sm font-bold text-white">${getEmoji(s.name)} ${s.name}</div>
+                <div class="text-xs text-yellow-300 font-bold mt-0.5">+$${parseFloat(s.price_sedan).toFixed(0)}</div>
             </button>
         `).join('');
 
-        // Add hidden inputs container for addon_ids
         const form = document.querySelector('form');
-        const addonInputs = document.createElement('div');
-        addonInputs.id = 'addon-inputs';
-        form.appendChild(addonInputs);
+        if (!document.getElementById('addon-inputs')) {
+            const addonInputs = document.createElement('div');
+            addonInputs.id = 'addon-inputs';
+            form.appendChild(addonInputs);
+        }
     }
 
     function selectService(id, el) {
