@@ -1,5 +1,13 @@
 """Dashboard routes — management overview, P&L, staff costs, revenue."""
-from flask import Blueprint, render_template, request, jsonify
+import os
+import io
+import smtplib
+import datetime
+from email.mime.multipart import MIMEMultipart
+from email.mime.base import MIMEBase
+from email.mime.text import MIMEText
+from email import encoders
+from flask import Blueprint, render_template, request, jsonify, flash, redirect, url_for, Response
 from db import query, query_one, query_many
 from decimal import Decimal
 
@@ -358,6 +366,273 @@ def api_dashboard_pnl():
     view = request.args.get("view", "today")
     pnl, tickets = _build_pnl(view)
     return jsonify({"pnl": pnl, "tickets": _serialize_tickets(tickets)})
+
+
+@dashboard_bp.route("/today")
+def today():
+    """Simple daily dashboard — gross, 15% cut, labor, net."""
+    from datetime import date, timedelta
+
+    selected_date = request.args.get("date", date.today().isoformat())
+
+    # Build last 7 days for the date picker
+    today_date = date.today()
+    week_days = []
+    for i in range(6, -1, -1):
+        d = today_date - timedelta(days=i)
+        label = "Today" if d == today_date else d.strftime("%a %-d")
+        week_days.append({"iso": d.isoformat(), "label": label})
+
+    date_label_dt = date.fromisoformat(selected_date)
+    date_label = date_label_dt.strftime("%A, %B %-d, %Y")
+
+    # Pull ticket data for selected date
+    ticket_stats = query_one("""
+        SELECT
+            COALESCE(SUM(service_price) FILTER (WHERE status = 'done'), 0) as gross,
+            COALESCE(SUM(tips) FILTER (WHERE status = 'done'), 0) as tips_total,
+            COUNT(*) FILTER (WHERE status = 'done') as tickets_done,
+            COALESCE(AVG(service_price) FILTER (WHERE status = 'done'), 0) as avg_ticket
+        FROM sas_tickets
+        WHERE queued_at::date = %s
+    """, (selected_date,))
+
+    # Pull labor from Square (auto-syncs clock-ins for the selected date)
+    from routes.square_sync import get_labor_for_date
+    labor = get_labor_for_date(date_label_dt)
+
+    gross = _d(ticket_stats["gross"])
+    tips_total = _d(ticket_stats["tips_total"])
+    tickets_done = ticket_stats["tickets_done"] or 0
+    avg_ticket = _d(ticket_stats["avg_ticket"])
+    total_hours = labor["hours"]
+    labor_cost = labor["cost"]
+    club_cut = gross * CLUB_FEE_PCT
+    net = gross - club_cut - labor_cost
+
+    # Pull individual tickets for list
+    tickets = query("""
+        SELECT t.ticket_ref, t.service_price, t.tips, t.vehicle_type, t.payment_method,
+               s.name as service_name,
+               COALESCE(m.full_name, t.customer_name, 'Guest') as customer
+        FROM sas_tickets t
+        JOIN sas_services s ON t.service_id = s.id
+        LEFT JOIN sas_members m ON t.member_id = m.id
+        WHERE t.queued_at::date = %s AND t.status = 'done'
+        ORDER BY t.queued_at DESC
+    """, (selected_date,))
+
+    return render_template("dashboard/today.html",
+        date_label=date_label, selected_date=selected_date, week_days=week_days,
+        gross=gross, club_cut=club_cut, tips_total=tips_total,
+        labor_cost=labor_cost, total_hours=total_hours, hourly_rate=DEFAULT_HOURLY_RATE,
+        net=net, tickets_done=tickets_done, avg_ticket=avg_ticket,
+        tickets=tickets)
+
+
+@dashboard_bp.route("/invoice/weekly")
+def weekly_invoice():
+    """Generate weekly member invoice PDF and offer download or send to Brentwood."""
+    from datetime import date, timedelta
+
+    # Default: current week Mon–Sun
+    today_d = date.today()
+    week_start_str = request.args.get("from")
+    week_end_str = request.args.get("to")
+
+    if week_start_str and week_end_str:
+        week_start = date.fromisoformat(week_start_str)
+        week_end = date.fromisoformat(week_end_str)
+    else:
+        # Mon–today (or Mon–Sun if week is complete)
+        week_start = today_d - timedelta(days=today_d.weekday())
+        week_end = week_start + timedelta(days=6)
+
+    # Pull all tickets for this week (member tickets go to Brentwood; include all for invoice)
+    tickets = query("""
+        SELECT t.ticket_ref, t.queued_at, t.service_price, t.tips, t.vehicle_type,
+               t.customer_name, t.payment_method,
+               s.name as service_name,
+               m.full_name as member_name, m.member_ref
+        FROM sas_tickets t
+        JOIN sas_services s ON t.service_id = s.id
+        LEFT JOIN sas_members m ON t.member_id = m.id
+        WHERE t.queued_at::date BETWEEN %s AND %s
+          AND t.status = 'done'
+        ORDER BY t.queued_at
+    """, (week_start.isoformat(), week_end.isoformat()))
+
+    gross = sum(_d(t["service_price"]) for t in tickets)
+    club_cut = gross * CLUB_FEE_PCT
+    net_due = gross - club_cut
+
+    action = request.args.get("action", "preview")
+
+    if action == "send":
+        pdf_bytes = _build_invoice_pdf(tickets, week_start, week_end, gross, club_cut, net_due)
+        sent = _email_invoice(pdf_bytes, week_start, week_end)
+        if sent:
+            flash(f"Invoice sent to bccla541@binvoices.com ✓", "success")
+        else:
+            flash("Email failed — check SMTP settings in .env", "error")
+        return redirect(url_for("dashboard.weekly_invoice",
+                                **{"from": week_start.isoformat(), "to": week_end.isoformat()}))
+
+    if action == "download":
+        pdf_bytes = _build_invoice_pdf(tickets, week_start, week_end, gross, club_cut, net_due)
+        filename = f"SDS-Invoice-{week_start.isoformat()}.pdf"
+        return Response(pdf_bytes, mimetype="application/pdf",
+                        headers={"Content-Disposition": f"attachment; filename={filename}"})
+
+    # Preview page
+    from datetime import timedelta
+    return render_template("dashboard/invoice_preview.html",
+        tickets=tickets, week_start=week_start, week_end=week_end,
+        gross=gross, club_cut=club_cut, net_due=net_due,
+        club_pct=int(CLUB_FEE_PCT * 100), timedelta=timedelta)
+
+
+def _build_invoice_pdf(tickets, week_start, week_end, gross, club_cut, net_due):
+    """Build invoice PDF using reportlab."""
+    try:
+        from reportlab.lib.pagesizes import letter
+        from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+        from reportlab.lib.units import inch
+        from reportlab.lib import colors
+        from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
+    except ImportError:
+        return b"PDF generation requires reportlab. Run: pip install reportlab"
+
+    buf = io.BytesIO()
+    doc = SimpleDocTemplate(buf, pagesize=letter,
+                            leftMargin=0.75*inch, rightMargin=0.75*inch,
+                            topMargin=0.75*inch, bottomMargin=0.75*inch)
+    styles = getSampleStyleSheet()
+    story = []
+
+    # Header
+    story.append(Paragraph("<b>SAL'S DETAILED SHINE</b>", ParagraphStyle(
+        "title", parent=styles["Normal"], fontSize=18, spaceAfter=4)))
+    story.append(Paragraph("Brentwood Country Club — Car Wash Services", ParagraphStyle(
+        "sub", parent=styles["Normal"], fontSize=10, textColor=colors.grey, spaceAfter=2)))
+
+    invoice_num = f"SDS-{week_start.strftime('%Y%m%d')}"
+    story.append(Paragraph(f"<b>Invoice #:</b> {invoice_num}", styles["Normal"]))
+    story.append(Paragraph(f"<b>Period:</b> {week_start.strftime('%B %d')} – {week_end.strftime('%B %d, %Y')}", styles["Normal"]))
+    story.append(Paragraph(f"<b>Date Issued:</b> {datetime.date.today().strftime('%B %d, %Y')}", styles["Normal"]))
+    story.append(Spacer(1, 0.2*inch))
+
+    # Brentwood info
+    story.append(Paragraph("<b>Bill To:</b> Brentwood Country Club of Los Angeles", styles["Normal"]))
+    story.append(Paragraph("Attn: Jason Shuldberg — payables@brentwoodcc.net", styles["Normal"]))
+    story.append(Spacer(1, 0.25*inch))
+
+    # Tickets table
+    table_data = [["Date", "Ticket #", "Member #", "Service", "Vehicle", "Amount"]]
+    for t in tickets:
+        date_str = t["queued_at"].strftime("%m/%d") if t["queued_at"] else ""
+        member_ref = t["member_ref"] or "—"
+        customer = t["member_name"] or t["customer_name"] or "Guest"
+        display = f"{customer}\n({member_ref})" if member_ref != "—" else customer
+        vehicle = "SUV/Van" if t["vehicle_type"] == "suv" else "Sedan"
+        amount = f"${float(t['service_price']):.2f}"
+        table_data.append([date_str, t["ticket_ref"], display, t["service_name"], vehicle, amount])
+
+    col_widths = [0.7*inch, 0.8*inch, 1.4*inch, 2.1*inch, 0.9*inch, 0.8*inch]
+    tbl = Table(table_data, colWidths=col_widths)
+    tbl.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#112250")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, -1), 8),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#f5f5f5")]),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.lightgrey),
+        ("ALIGN", (-1, 0), (-1, -1), "RIGHT"),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("TOPPADDING", (0, 0), (-1, -1), 5),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+    ]))
+    story.append(tbl)
+    story.append(Spacer(1, 0.2*inch))
+
+    # Summary
+    summary_data = [
+        ["", "Gross Revenue:", f"${gross:.2f}"],
+        ["", f"Brentwood Club Fee (15%):", f"-${club_cut:.2f}"],
+        ["", "Net Amount Due to Sal's Detailed Shine:", f"${net_due:.2f}"],
+    ]
+    stbl = Table(summary_data, colWidths=[4.0*inch, 1.8*inch, 0.9*inch])
+    stbl.setStyle(TableStyle([
+        ("FONTNAME", (1, 2), (-1, 2), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, -1), 9),
+        ("ALIGN", (-1, 0), (-1, -1), "RIGHT"),
+        ("LINEABOVE", (1, 2), (-1, 2), 1, colors.black),
+        ("TOPPADDING", (0, 0), (-1, -1), 4),
+    ]))
+    story.append(stbl)
+    story.append(Spacer(1, 0.3*inch))
+
+    # Footer
+    story.append(Paragraph(
+        "Please remit payment via check payable to: <b>Sal's Detailed Shine</b>",
+        styles["Normal"]))
+    story.append(Paragraph(
+        "Questions? Contact: vcpvalpal@gmail.com",
+        ParagraphStyle("footer", parent=styles["Normal"], fontSize=8, textColor=colors.grey)))
+
+    doc.build(story)
+    return buf.getvalue()
+
+
+def _email_invoice(pdf_bytes, week_start, week_end):
+    """Email invoice PDF to Brentwood via SMTP."""
+    smtp_host = os.getenv("SMTP_HOST", "smtp.gmail.com")
+    smtp_port = int(os.getenv("SMTP_PORT", "587"))
+    smtp_user = os.getenv("SMTP_USER")
+    smtp_pass = os.getenv("SMTP_PASS")
+    from_email = smtp_user or "vcpvalpal@gmail.com"
+
+    if not smtp_user or not smtp_pass:
+        return False
+
+    msg = MIMEMultipart()
+    msg["From"] = from_email
+    msg["To"] = "bccla541@binvoices.com"
+    msg["Subject"] = f"SAL'S Detailed Shine — Invoice {week_start.strftime('%b %d')}–{week_end.strftime('%b %d, %Y')}"
+    msg.attach(MIMEText(
+        f"Please find attached the invoice for car wash services from "
+        f"{week_start.strftime('%B %d')} to {week_end.strftime('%B %d, %Y')}.\n\n"
+        f"Thank you,\nSal's Detailed Shine\nBrentwood Country Club", "plain"))
+
+    attach = MIMEBase("application", "pdf")
+    attach.set_payload(pdf_bytes)
+    encoders.encode_base64(attach)
+    attach.add_header("Content-Disposition",
+                      f"attachment; filename=SDS-Invoice-{week_start.isoformat()}.pdf")
+    msg.attach(attach)
+
+    try:
+        with smtplib.SMTP(smtp_host, smtp_port) as server:
+            server.starttls()
+            server.login(smtp_user, smtp_pass)
+            server.sendmail(from_email, "bccla541@binvoices.com", msg.as_string())
+        return True
+    except Exception as e:
+        print(f"[EMAIL] Failed: {e}")
+        return False
+
+
+@dashboard_bp.route("/api/sync-square-shifts")
+def api_sync_square_shifts():
+    """Manually trigger Square shift sync for a given date."""
+    from routes.square_sync import sync_shifts_for_date
+    target = request.args.get("date")
+    if target:
+        from datetime import date as date_cls
+        result = sync_shifts_for_date(date_cls.fromisoformat(target))
+    else:
+        result = sync_shifts_for_date()
+    return jsonify(result)
 
 
 @dashboard_bp.route("/dashboard")

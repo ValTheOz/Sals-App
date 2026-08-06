@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weekly Invoice — SAL'S</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+        .tap-highlight { -webkit-tap-highlight-color: transparent; }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-[#0d1a3d] via-[#112250] to-[#0d1a3d] text-white min-h-screen p-4 md:p-6">
+
+    <div class="max-w-3xl mx-auto">
+
+        <!-- Header -->
+        <div class="mb-6 flex items-center justify-between">
+            <div>
+                <h1 class="text-3xl font-black text-white">WEEKLY INVOICE</h1>
+                <p class="text-[#D9CBC2]/50 text-sm mt-1">
+                    {{ week_start.strftime('%B %d') }} – {{ week_end.strftime('%B %d, %Y') }}
+                </p>
+            </div>
+            <a href="/today" class="text-[#D9CBC2]/70 hover:text-white text-sm underline">← Today</a>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for cat, msg in messages %}
+        <div class="mb-4 px-4 py-3 rounded-xl font-bold {% if cat == 'success' %}bg-green-500/20 text-green-300 border border-green-500/40{% else %}bg-red-500/20 text-red-300 border border-red-500/40{% endif %}">
+            {{ msg }}
+        </div>
+        {% endfor %}
+        {% endwith %}
+
+        <!-- Summary cards -->
+        <div class="grid grid-cols-3 gap-3 mb-6">
+            <div class="bg-[#3C507D]/25 rounded-2xl p-5 text-center">
+                <div class="text-3xl font-black text-white">${{ "%.0f"|format(gross) }}</div>
+                <div class="text-xs text-[#D9CBC2]/60 mt-1 uppercase tracking-wider">Gross</div>
+            </div>
+            <div class="bg-red-900/20 border border-red-500/20 rounded-2xl p-5 text-center">
+                <div class="text-3xl font-black text-red-400">-${{ "%.0f"|format(club_cut) }}</div>
+                <div class="text-xs text-red-300/60 mt-1 uppercase tracking-wider">{{ club_pct }}% Club</div>
+            </div>
+            <div class="bg-green-900/30 border border-green-500/30 rounded-2xl p-5 text-center">
+                <div class="text-3xl font-black text-green-400">${{ "%.0f"|format(net_due) }}</div>
+                <div class="text-xs text-green-300/60 mt-1 uppercase tracking-wider">Net Due to You</div>
+            </div>
+        </div>
+
+        <!-- Brentwood destination -->
+        <div class="bg-blue-900/20 border border-blue-500/30 rounded-2xl p-4 mb-6 flex items-center gap-3">
+            <div class="text-2xl">📧</div>
+            <div>
+                <div class="font-bold text-blue-200 text-sm">Sends to Brentwood's Invoice System</div>
+                <div class="text-blue-300/60 text-xs">bccla541@binvoices.com · Attn: Jason Shuldberg</div>
+            </div>
+        </div>
+
+        <!-- Action buttons -->
+        <div class="grid grid-cols-2 gap-3 mb-6">
+            <a href="/invoice/weekly?from={{ week_start.isoformat() }}&to={{ week_end.isoformat() }}&action=send"
+               onclick="return confirm('Send invoice to Brentwood now?')"
+               class="block text-center bg-gradient-to-r from-[#E0C58F] to-[#c9a86f] hover:from-[#ecd4a3] hover:to-[#d4b378] text-[#112250] font-black py-4 rounded-2xl text-lg transition tap-highlight">
+                📤 Send to Brentwood
+            </a>
+            <a href="/invoice/weekly?from={{ week_start.isoformat() }}&to={{ week_end.isoformat() }}&action=download"
+               class="block text-center bg-[#3C507D]/40 hover:bg-[#4a6291] border border-[#3C507D]/60 text-white font-bold py-4 rounded-2xl text-lg transition tap-highlight">
+                ⬇ Download PDF
+            </a>
+        </div>
+
+        <!-- Tickets table -->
+        <div>
+            <h2 class="text-sm font-bold text-[#D9CBC2]/70 uppercase tracking-wider mb-3">
+                Ticket Breakdown ({{ tickets|length }} tickets)
+            </h2>
+            {% if tickets %}
+            <div class="space-y-2">
+                {% for t in tickets %}
+                <div class="bg-[#3C507D]/20 rounded-xl p-4 flex items-center justify-between">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-mono text-[#D9CBC2]/50">{{ t.ticket_ref }}</span>
+                            <span class="text-xs text-[#D9CBC2]/40">{{ t.queued_at.strftime('%m/%d') if t.queued_at else '' }}</span>
+                            {% if t.member_ref %}
+                            <span class="text-xs bg-blue-600/40 text-blue-200 px-2 py-0.5 rounded-full">{{ t.member_ref }}</span>
+                            {% else %}
+                            <span class="text-xs bg-green-600/40 text-green-200 px-2 py-0.5 rounded-full">Card</span>
+                            {% endif %}
+                        </div>
+                        <div class="font-bold text-white text-sm mt-1">{{ t.member_name or t.customer_name or 'Guest' }}</div>
+                        <div class="text-xs text-[#D9CBC2]/60">{{ t.service_name }} · {{ '🚐 SUV' if t.vehicle_type == 'suv' else '🚙 Sedan' }}</div>
+                    </div>
+                    <div class="text-right">
+                        <div class="font-black text-white text-lg">${{ "%.2f"|format(t.service_price) }}</div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="text-center text-[#D9CBC2]/40 py-12">
+                <div class="text-4xl mb-2">📋</div>
+                <div>No completed tickets this week yet</div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Week navigation -->
+        <div class="mt-8 flex justify-between text-sm">
+            {% set prev_start = week_start - timedelta(days=7) %}
+            {% set prev_end = week_end - timedelta(days=7) %}
+            <a href="/invoice/weekly?from={{ prev_start.isoformat() }}&to={{ prev_end.isoformat() }}"
+               class="text-[#D9CBC2]/60 hover:text-white underline">
+                ← Previous Week
+            </a>
+            {% set next_start = week_start + timedelta(days=7) %}
+            {% set next_end = week_end + timedelta(days=7) %}
+            <a href="/invoice/weekly?from={{ next_start.isoformat() }}&to={{ next_end.isoformat() }}"
+               class="text-[#D9CBC2]/60 hover:text-white underline">
+                Next Week →
+            </a>
+        </div>
+
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SAL'S — Car Queue</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap');
+        * { font-family: 'Inter', -apple-system, sans-serif; }
+        body { background: #040d1e; overflow: hidden; }
+        .card-in { animation: slideIn 0.4s ease-out; }
+        @keyframes slideIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .blink { animation: blink 1.5s infinite; }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+        .ticker { animation: scroll 30s linear infinite; }
+        @keyframes scroll { from { transform: translateX(100%); } to { transform: translateX(-100%); } }
+    </style>
+</head>
+<body class="text-white min-h-screen flex flex-col" style="background: linear-gradient(135deg, #040d1e 0%, #0a1a3d 50%, #040d1e 100%);">
+
+    <!-- Header -->
+    <div class="flex items-center justify-between px-10 py-5 border-b border-white/10">
+        <div>
+            <div class="text-4xl font-black tracking-tight text-white">SAL'S <span class="text-[#E0C58F]">DETAILED SHINE</span></div>
+            <div class="text-white/50 text-lg mt-1">Brentwood Country Club</div>
+        </div>
+        <div class="text-right">
+            <div class="text-5xl font-black text-[#E0C58F]" id="clock">--:--</div>
+            <div class="text-white/50 text-base mt-1" id="dateline"></div>
+        </div>
+    </div>
+
+    <!-- Main content -->
+    <div class="flex-1 flex gap-0 overflow-hidden">
+
+        <!-- IN PROGRESS — left 2/3 -->
+        <div class="flex-1 p-8 border-r border-white/10">
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-4 h-4 rounded-full bg-amber-400 blink"></div>
+                <span class="text-2xl font-bold text-amber-300 tracking-wider uppercase">In Progress / En Progreso</span>
+                <span class="ml-auto text-amber-400 text-xl font-bold" id="working-count">0</span>
+            </div>
+            <div id="working-list" class="space-y-5">
+                <div class="text-center text-white/30 text-2xl py-20">No cars in progress</div>
+            </div>
+        </div>
+
+        <!-- QUEUE — right 1/3 -->
+        <div class="w-80 p-8 bg-white/3">
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-4 h-4 rounded-full bg-blue-400 blink"></div>
+                <span class="text-xl font-bold text-blue-300 tracking-wider uppercase">Waiting / Esperando</span>
+                <span class="ml-auto text-blue-400 text-xl font-bold" id="waiting-count">0</span>
+            </div>
+            <div id="waiting-list" class="space-y-3">
+                <div class="text-center text-white/30 text-lg py-10">No cars waiting</div>
+            </div>
+
+            <!-- Done today count -->
+            <div class="mt-8 pt-6 border-t border-white/10 text-center">
+                <div class="text-white/40 text-sm uppercase tracking-wider mb-1">Completed Today / Completados Hoy</div>
+                <div class="text-5xl font-black text-green-400" id="done-count">0</div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Bottom ticker -->
+    <div class="border-t border-white/10 py-3 overflow-hidden bg-[#0a1428]">
+        <div class="whitespace-nowrap ticker text-white/50 text-sm tracking-widest uppercase" id="ticker-text">
+            SAL'S DETAILED SHINE &nbsp;&nbsp;•&nbsp;&nbsp; Brentwood Country Club &nbsp;&nbsp;•&nbsp;&nbsp; Thank you for your patience / Gracias por su paciencia &nbsp;&nbsp;•&nbsp;&nbsp;
+        </div>
+    </div>
+
+    <script>
+    function updateClock() {
+        const now = new Date();
+        const h = String(now.getHours()).padStart(2, '0');
+        const m = String(now.getMinutes()).padStart(2, '0');
+        document.getElementById('clock').textContent = `${h}:${m}`;
+        const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+        const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+        document.getElementById('dateline').textContent = `${days[now.getDay()]}, ${months[now.getMonth()]} ${now.getDate()}`;
+    }
+
+    function getServiceShortName(name) {
+        const map = {
+            'Exterior Wash Only': 'Exterior Wash',
+            'Super Wash': 'Super Wash',
+            'Interior Detail Only': 'Interior Detail',
+            'Deluxe Polish': 'Deluxe Polish',
+            'Executive Detail': 'Executive Detail',
+        };
+        return map[name] || name;
+    }
+
+    function formatRemaining(mins) {
+        if (mins <= 0) return '<span class="text-green-400">Ready soon!</span>';
+        if (mins < 5) return `<span class="text-orange-400">${mins} min</span>`;
+        return `<span class="text-amber-300">${mins} min</span>`;
+    }
+
+    async function loadQueue() {
+        try {
+            const res = await fetch('/api/queue-today');
+            const data = await res.json();
+
+            const working = data.tickets.filter(t => t.status === 'in_progress');
+            const waiting = data.tickets.filter(t => t.status === 'queued');
+            const done = data.tickets.filter(t => t.status === 'done');
+
+            document.getElementById('working-count').textContent = working.length;
+            document.getElementById('waiting-count').textContent = waiting.length;
+            document.getElementById('done-count').textContent = done.length;
+
+            // Working cars — big cards
+            if (working.length === 0) {
+                document.getElementById('working-list').innerHTML = '<div class="text-center text-white/20 text-2xl py-20">No cars in progress<br><span class="text-base">Ningún auto en progreso</span></div>';
+            } else {
+                document.getElementById('working-list').innerHTML = working.map(t => {
+                    const name = t.member_name || t.customer_name || 'Guest';
+                    const svc = getServiceShortName(t.service_name);
+                    const vehicle = t.vehicle_type === 'suv' ? '🚐 SUV/Van' : '🚙 Sedan';
+                    const remaining = formatRemaining(t.remaining_minutes);
+                    const isOver = t.is_expired;
+                    return `
+                        <div class="card-in rounded-2xl p-6 ${isOver ? 'bg-orange-500/20 border border-orange-400/50' : 'bg-amber-500/15 border border-amber-400/30'}">
+                            <div class="flex items-start justify-between">
+                                <div class="flex-1">
+                                    <div class="text-3xl font-black text-white leading-tight">${name}</div>
+                                    <div class="text-xl text-amber-200 mt-1 font-semibold">${svc}</div>
+                                    <div class="text-white/50 text-lg mt-1">${vehicle}</div>
+                                </div>
+                                <div class="text-right ml-4">
+                                    <div class="text-4xl font-black leading-none">${remaining}</div>
+                                    <div class="text-white/40 text-sm mt-1">remaining</div>
+                                </div>
+                            </div>
+                            ${isOver ? '<div class="mt-3 text-orange-300 font-bold text-base blink">⚡ Almost done! / ¡Casi listo!</div>' : ''}
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // Waiting cars — compact list
+            if (waiting.length === 0) {
+                document.getElementById('waiting-list').innerHTML = '<div class="text-center text-white/20 text-base py-8">No cars waiting<br>Ningún auto esperando</div>';
+            } else {
+                document.getElementById('waiting-list').innerHTML = waiting.map((t, i) => {
+                    const name = t.member_name || t.customer_name || 'Guest';
+                    const svc = getServiceShortName(t.service_name);
+                    return `
+                        <div class="rounded-xl p-4 bg-blue-500/10 border border-blue-400/20">
+                            <div class="flex items-center gap-3">
+                                <div class="text-2xl font-black text-blue-400 w-8">${i + 1}</div>
+                                <div>
+                                    <div class="font-bold text-white text-base">${name}</div>
+                                    <div class="text-blue-200/70 text-sm">${svc} · ${t.duration_minutes}min</div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+        } catch(e) {
+            console.error('Queue error:', e);
+        }
+    }
+
+    updateClock();
+    setInterval(updateClock, 1000);
+    loadQueue();
+    setInterval(loadQueue, 20000);
+    </script>
+
+</body>
+</html>

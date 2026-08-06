@@ -8,142 +8,181 @@
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
         .tap-highlight { -webkit-tap-highlight-color: transparent; }
-        .service-btn {
-            transition: all 0.2s;
-            border: 3px solid transparent;
-        }
-        .service-btn.selected {
-            border-color: currentColor;
-            transform: scale(1.05);
-        }
-        .service-btn:active {
-            transform: scale(0.98);
-        }
+        .service-btn { transition: all 0.2s; border: 3px solid transparent; }
+        .service-btn.selected { border-color: #E0C58F; transform: scale(1.05); box-shadow: 0 0 20px rgba(224,197,143,0.4); }
+        .service-btn:active { transform: scale(0.98); }
+        .vehicle-btn { transition: all 0.2s; border: 3px solid transparent; }
+        .vehicle-btn.selected { border-color: #60a5fa; transform: scale(1.05); }
+        .payment-btn { transition: all 0.2s; border: 3px solid transparent; }
+        .payment-btn.selected { border-color: #4ade80; }
     </style>
 </head>
-<body class="bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white min-h-screen p-4 md:p-6">
+<body class="bg-gradient-to-br from-[#0d1a3d] via-[#112250] to-[#0d1a3d] text-white min-h-screen p-4 md:p-6">
 
     <div class="max-w-2xl mx-auto">
+
         <!-- Header -->
-        <div class="mb-8">
-            <h1 class="text-4xl font-black text-white mb-2">NEW TICKET</h1>
-            <a href="/tickets" class="text-slate-400 hover:text-white text-sm font-medium underline">← Back to Queue</a>
+        <div class="mb-6 flex items-center justify-between">
+            <div>
+                <h1 class="text-4xl font-black text-white">NEW TICKET</h1>
+                <p class="text-[#D9CBC2]/60 text-sm mt-1">Nuevo Ticket</p>
+            </div>
+            <a href="/" class="text-[#D9CBC2]/70 hover:text-white text-sm font-medium underline">← Queue</a>
         </div>
 
-        <form method="POST" action="/tickets/create" class="space-y-8">
+        <form method="POST" action="/create" class="space-y-6">
 
-            <!-- Step 1: Service Selection -->
+            <!-- STEP 1: Service -->
             <div>
-                <div class="bg-gradient-to-r from-purple-600 to-purple-700 px-6 py-3 rounded-t-2xl font-bold text-lg flex items-center gap-3 mb-2">
-                    <span class="text-2xl">🛁</span> Service
+                <div class="bg-gradient-to-r from-purple-600 to-purple-700 px-5 py-3 rounded-t-2xl font-bold text-lg flex items-center gap-2 mb-1">
+                    <span>🛁</span>
+                    <span>Service <span class="font-normal text-purple-200 text-sm">/ Servicio</span></span>
                 </div>
-                <div class="bg-slate-700/50 rounded-b-2xl p-6 backdrop-blur">
-                    <div class="grid grid-cols-2 md:grid-cols-3 gap-4" id="services-container">
-                        <!-- Populated by JavaScript -->
+                <div class="bg-[#3C507D]/25 rounded-b-2xl p-4 backdrop-blur">
+                    <div class="grid grid-cols-2 md:grid-cols-3 gap-3" id="services-container">
+                        <div class="col-span-2 md:col-span-3 text-center text-[#D9CBC2]/50 py-4 text-sm">Loading services...</div>
+                    </div>
+                    <!-- Add-ons -->
+                    <div id="addons-container" class="hidden mt-4">
+                        <div class="text-xs text-[#D9CBC2]/70 mb-2 font-bold uppercase tracking-wider">Add-ons / Adicionales</div>
+                        <div class="grid grid-cols-2 gap-2" id="addons-list"></div>
                     </div>
                 </div>
                 <input type="hidden" id="service_id" name="service_id" required>
-                <div id="service-error" class="text-red-400 text-sm mt-2 hidden">Please select a service</div>
+                <div id="service-error" class="text-red-400 text-sm mt-1 hidden">⚠ Please select a service / Por favor seleccione un servicio</div>
             </div>
 
-            <!-- Step 2: Vehicle Type -->
+            <!-- STEP 2: Vehicle Type -->
             <div>
-                <div class="bg-gradient-to-r from-blue-600 to-blue-700 px-6 py-3 rounded-t-2xl font-bold text-lg flex items-center gap-3 mb-2">
-                    <span class="text-2xl">🚗</span> Vehicle
+                <div class="bg-gradient-to-r from-blue-600 to-blue-700 px-5 py-3 rounded-t-2xl font-bold text-lg flex items-center gap-2 mb-1">
+                    <span>🚗</span>
+                    <span>Vehicle <span class="font-normal text-blue-200 text-sm">/ Vehículo</span></span>
                 </div>
-                <div class="bg-slate-700/50 rounded-b-2xl p-6 backdrop-blur">
+                <div class="bg-[#3C507D]/25 rounded-b-2xl p-4 backdrop-blur">
                     <div class="grid grid-cols-2 gap-4">
-                        <button type="button" class="vehicle-btn p-8 bg-slate-600 hover:bg-slate-500 rounded-2xl text-center transition font-bold text-2xl tap-highlight" data-type="sedan">
-                            🚙<br><span class="text-sm">Sedan</span>
+                        <button type="button" class="vehicle-btn selected p-6 bg-[#3C507D]/60 hover:bg-[#4a6291] rounded-2xl text-center font-bold text-xl tap-highlight" data-type="sedan">
+                            🚙<br><span class="text-base">Sedan</span>
                         </button>
-                        <button type="button" class="vehicle-btn p-8 bg-slate-600 hover:bg-slate-500 rounded-2xl text-center transition font-bold text-2xl tap-highlight" data-type="suv">
-                            🚐<br><span class="text-sm">SUV/Van</span>
+                        <button type="button" class="vehicle-btn p-6 bg-[#3C507D]/60 hover:bg-[#4a6291] rounded-2xl text-center font-bold text-xl tap-highlight" data-type="suv">
+                            🚐<br><span class="text-base">SUV / Van</span>
                         </button>
                     </div>
                 </div>
                 <input type="hidden" id="vehicle_type" name="vehicle_type" value="sedan" required>
             </div>
 
-            <!-- Step 3: Member or Payment -->
+            <!-- STEP 3: Member # or Card -->
             <div>
-                <div class="bg-gradient-to-r from-green-600 to-green-700 px-6 py-3 rounded-t-2xl font-bold text-lg flex items-center gap-3 mb-2">
-                    <span class="text-2xl">💳</span> Payment
+                <div class="bg-gradient-to-r from-green-600 to-green-700 px-5 py-3 rounded-t-2xl font-bold text-lg flex items-center gap-2 mb-1">
+                    <span>💳</span>
+                    <span>Payment <span class="font-normal text-green-200 text-sm">/ Pago</span></span>
                 </div>
-                <div class="bg-slate-700/50 rounded-b-2xl p-6 backdrop-blur space-y-4">
-                    <div class="grid grid-cols-2 gap-4">
-                        <button type="button" id="btn-member" class="payment-btn p-6 bg-slate-600 hover:bg-slate-500 rounded-xl text-center transition font-bold tap-highlight">
-                            <div class="text-3xl mb-2">👤</div>
-                            Member #
+                <div class="bg-[#3C507D]/25 rounded-b-2xl p-4 backdrop-blur space-y-4">
+                    <div class="grid grid-cols-2 gap-3">
+                        <button type="button" id="btn-member" class="payment-btn p-5 bg-[#3C507D]/60 hover:bg-[#4a6291] rounded-xl text-center transition font-bold tap-highlight">
+                            <div class="text-3xl mb-1">👤</div>
+                            <div>Member #</div>
+                            <div class="text-xs font-normal text-green-200">Número de Socio</div>
                         </button>
-                        <button type="button" id="btn-card" class="payment-btn p-6 bg-slate-600 hover:bg-slate-500 rounded-xl text-center transition font-bold tap-highlight">
-                            <div class="text-3xl mb-2">💳</div>
-                            Card Pay
+                        <button type="button" id="btn-card" class="payment-btn selected p-5 bg-[#3C507D]/60 hover:bg-[#4a6291] rounded-xl text-center transition font-bold tap-highlight">
+                            <div class="text-3xl mb-1">💳</div>
+                            <div>Card / Cash</div>
+                            <div class="text-xs font-normal text-green-200">Tarjeta / Efectivo</div>
                         </button>
                     </div>
 
                     <!-- Member Input -->
                     <div id="member-input" class="hidden">
-                        <input type="text" id="member_id" name="member_id" placeholder="e.g., SAS-001"
-                               class="w-full bg-slate-800 border border-slate-600 rounded-lg px-4 py-3 text-white text-lg font-bold placeholder-slate-500 focus:outline-none focus:border-green-500"
-                               autocomplete="off">
-                        <div id="member-lookup" class="mt-3 text-sm text-slate-400"></div>
+                        <label class="block text-sm text-[#D9CBC2]/80 mb-1">Member Number / Número de Socio</label>
+                        <input type="text" id="member_ref_input" placeholder="e.g. 1234"
+                               class="w-full bg-[#1a2f5c] border border-[#3C507D]/60 rounded-lg px-4 py-3 text-white text-xl font-bold placeholder-[#D9CBC2]/40 focus:outline-none focus:border-green-500"
+                               autocomplete="off" inputmode="numeric">
+                        <input type="hidden" id="member_pk" name="member_id" value="">
+                        <div id="member-lookup" class="mt-2 text-sm text-[#D9CBC2]/70"></div>
                     </div>
                 </div>
             </div>
 
-            <!-- Step 4: Customer Name (Optional) -->
+            <!-- STEP 4: Customer Info -->
             <div>
-                <div class="bg-gradient-to-r from-orange-600 to-orange-700 px-6 py-3 rounded-t-2xl font-bold text-lg flex items-center gap-3 mb-2">
-                    <span class="text-2xl">📝</span> Name (Optional)
+                <div class="bg-gradient-to-r from-orange-600 to-orange-700 px-5 py-3 rounded-t-2xl font-bold text-lg flex items-center gap-2 mb-1">
+                    <span>📝</span>
+                    <span>Customer Info <span class="font-normal text-orange-200 text-sm">/ Información del Cliente</span></span>
                 </div>
-                <div class="bg-slate-700/50 rounded-b-2xl p-6 backdrop-blur">
-                    <input type="text" name="customer_name" placeholder="Customer name or leave blank"
-                           class="w-full bg-slate-800 border border-slate-600 rounded-lg px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-orange-500">
-                </div>
-            </div>
-
-            <!-- Step 5: Urgent & Pickup Time -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                    <div class="bg-gradient-to-r from-red-600 to-red-700 px-6 py-3 rounded-t-2xl font-bold text-lg flex items-center gap-3 mb-2">
-                        <span class="text-2xl">⏰</span> Urgent?
+                <div class="bg-[#3C507D]/25 rounded-b-2xl p-4 backdrop-blur space-y-3">
+                    <div>
+                        <label class="block text-sm text-[#D9CBC2]/80 mb-1">Name / Nombre</label>
+                        <input type="text" name="customer_name" placeholder="Customer name / Nombre del cliente"
+                               class="w-full bg-[#1a2f5c] border border-[#3C507D]/60 rounded-lg px-4 py-3 text-white placeholder-[#D9CBC2]/40 focus:outline-none focus:border-orange-500">
                     </div>
-                    <div class="bg-slate-700/50 rounded-b-2xl p-6 backdrop-blur">
-                        <label class="flex items-center gap-3 cursor-pointer">
-                            <input type="checkbox" name="urgent" value="true" class="w-5 h-5 rounded bg-slate-600 border-slate-500 text-red-600">
-                            <span class="text-white font-medium">Mark as URGENT</span>
+                    <div>
+                        <label class="block text-sm text-[#D9CBC2]/80 mb-1">
+                            Phone / Teléfono
+                            <span class="text-[#D9CBC2]/50 font-normal ml-1">(for text when ready / para aviso por texto)</span>
+                        </label>
+                        <input type="tel" name="customer_phone" placeholder="(310) 555-0000" inputmode="tel"
+                               class="w-full bg-[#1a2f5c] border border-[#3C507D]/60 rounded-lg px-4 py-3 text-white placeholder-[#D9CBC2]/40 focus:outline-none focus:border-orange-500">
+                    </div>
+                    <div>
+                        <label class="flex items-center gap-3 cursor-pointer mt-1">
+                            <input type="checkbox" name="sms_opt_in" value="1" class="w-5 h-5 rounded accent-orange-500">
+                            <span class="text-sm text-[#D9CBC2]/80">Text me when car is ready / Avísenme por texto cuando esté listo</span>
                         </label>
                     </div>
                 </div>
+            </div>
+
+            <!-- STEP 5: Tip + Pickup Time -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <div class="bg-gradient-to-r from-yellow-600 to-yellow-700 px-5 py-3 rounded-t-2xl font-bold text-lg flex items-center gap-2 mb-1">
+                        <span>💰</span>
+                        <span>Tip <span class="font-normal text-yellow-200 text-sm">/ Propina</span></span>
+                    </div>
+                    <div class="bg-[#3C507D]/25 rounded-b-2xl p-4 backdrop-blur">
+                        <div class="grid grid-cols-4 gap-2 mb-3">
+                            <button type="button" class="tip-btn py-2 rounded-lg bg-[#3C507D]/60 hover:bg-[#4a6291] text-sm font-bold tap-highlight" data-tip="0">No tip</button>
+                            <button type="button" class="tip-btn py-2 rounded-lg bg-[#3C507D]/60 hover:bg-[#4a6291] text-sm font-bold tap-highlight" data-tip="5">$5</button>
+                            <button type="button" class="tip-btn py-2 rounded-lg bg-[#3C507D]/60 hover:bg-[#4a6291] text-sm font-bold tap-highlight" data-tip="10">$10</button>
+                            <button type="button" class="tip-btn py-2 rounded-lg bg-[#3C507D]/60 hover:bg-[#4a6291] text-sm font-bold tap-highlight" data-tip="20">$20</button>
+                        </div>
+                        <input type="number" name="tip_amount" id="tip_amount" value="0" min="0" step="1"
+                               placeholder="Or enter amount"
+                               class="w-full bg-[#1a2f5c] border border-[#3C507D]/60 rounded-lg px-4 py-2 text-white placeholder-[#D9CBC2]/40 focus:outline-none focus:border-yellow-500 text-center text-lg font-bold">
+                    </div>
+                </div>
 
                 <div>
-                    <div class="bg-gradient-to-r from-purple-600 to-purple-700 px-6 py-3 rounded-t-2xl font-bold text-lg flex items-center gap-3 mb-2">
-                        <span class="text-2xl">📍</span> Pickup Time
+                    <div class="bg-gradient-to-r from-purple-600 to-purple-700 px-5 py-3 rounded-t-2xl font-bold text-lg flex items-center gap-2 mb-1">
+                        <span>⏰</span>
+                        <span>Pickup <span class="font-normal text-purple-200 text-sm">/ Hora de Recogida</span></span>
                     </div>
-                    <div class="bg-slate-700/50 rounded-b-2xl p-6 backdrop-blur">
+                    <div class="bg-[#3C507D]/25 rounded-b-2xl p-4 backdrop-blur">
                         <input type="time" name="pickup_time"
-                               class="w-full bg-slate-800 border border-slate-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-purple-500">
-                        <div class="text-xs text-slate-400 mt-2">Optional scheduled pickup</div>
+                               class="w-full bg-[#1a2f5c] border border-[#3C507D]/60 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-purple-500 text-lg">
+                        <div class="text-xs text-[#D9CBC2]/50 mt-2">Optional / Opcional</div>
                     </div>
                 </div>
             </div>
 
-            <!-- Step 5: Price Summary -->
-            <div class="bg-gradient-to-r from-slate-700 to-slate-600 rounded-2xl p-6">
-                <div class="flex items-baseline justify-between">
-                    <span class="text-slate-300 text-lg font-medium">Total Price:</span>
+            <!-- Price Summary -->
+            <div class="bg-gradient-to-r from-[#3C507D]/60 to-[#3C507D]/80 rounded-2xl p-5">
+                <div class="flex items-baseline justify-between mb-2">
+                    <span class="text-[#F5F0E9]/80 text-lg font-medium">Total / Total:</span>
                     <span class="text-5xl font-black text-green-400" id="price-display">$0</span>
                 </div>
-                <div class="mt-4 text-slate-400 text-sm">
-                    <div id="service-display">Select a service</div>
-                    <div id="vehicle-display">Select vehicle type</div>
+                <div class="text-[#D9CBC2]/70 text-sm space-y-1">
+                    <div id="service-display">Select a service / Seleccione un servicio</div>
+                    <div id="vehicle-display"></div>
+                    <div id="tip-display" class="text-yellow-400"></div>
+                    <div id="addons-display" class="text-purple-300"></div>
                 </div>
             </div>
 
             <!-- Submit -->
-            <button type="submit"
-                    class="w-full bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white font-black py-4 px-6 rounded-2xl text-2xl transition transform hover:scale-105 tap-highlight">
-                ✅ CREATE TICKET
+            <button type="submit" id="submit-btn"
+                    class="w-full bg-gradient-to-r from-[#E0C58F] to-[#c9a86f] hover:from-[#ecd4a3] hover:to-[#d4b378] text-[#112250] font-black py-5 px-6 rounded-2xl text-2xl transition transform hover:scale-105 tap-highlight">
+                ✅ CREATE TICKET / CREAR TICKET
             </button>
 
         </form>
@@ -154,140 +193,224 @@
     let selectedService = null;
     let selectedVehicleType = 'sedan';
     let selectedPaymentMethod = 'card';
+    let selectedAddons = new Set();
+    let tipAmount = 0;
 
-    // Load services
-    async function loadServices() {
-        const res = await fetch('/tickets/new');
-        const html = await res.text();
-        const parser = new DOMParser();
-        const doc = parser.parseFromString(html, 'text/html');
+    const SERVICE_EMOJI = {
+        'Exterior Wash Only': '💦',
+        'Super Wash': '🧼',
+        'Interior Detail Only': '🪣',
+        'Deluxe Polish': '✨',
+        'Executive Detail': '👑',
+        'Vacuum Only': '🧹',
+        'Seat/Floor Shampoo': '🪑',
+        'Wax + Clay': '🪣',
+        'Small Scratch Removal': '🔧',
+        'Accident Clean Up': '🚨',
+        'Dog Hair Removal': '🐕',
+    };
 
-        // Extract services from the response (assuming it's in a script or data attribute)
-        // For now, we'll fetch via API instead
-        try {
-            const servicesRes = await fetch('/api/services');
-            if (servicesRes.ok) {
-                services = await servicesRes.json();
-                renderServices();
-            }
-        } catch (e) {
-            // Fallback: use hardcoded service list from schema
-            services = [
-                { id: 1, name: 'Vacuum', price_sedan: 15, price_suv: 20, duration_minutes: 15 },
-                { id: 2, name: 'Exterior', price_sedan: 20, price_suv: 30, duration_minutes: 30 },
-                { id: 3, name: 'Super Wash', price_sedan: 36, price_suv: 46, duration_minutes: 45 },
-                { id: 4, name: 'Interior', price_sedan: 65, price_suv: 80, duration_minutes: 60 },
-                { id: 5, name: 'Deluxe', price_sedan: 75, price_suv: 95, duration_minutes: 75 },
-                { id: 6, name: 'Executive', price_sedan: 175, price_suv: 195, duration_minutes: 120 }
-            ];
-            renderServices();
+    function getEmoji(name) {
+        for (const [k, v] of Object.entries(SERVICE_EMOJI)) {
+            if (name.includes(k.split(' ')[0])) return v;
         }
+        return '🛁';
+    }
+
+    async function loadServices() {
+        try {
+            const res = await fetch('/api/services');
+            services = await res.json();
+        } catch (e) {
+            services = [
+                { id: 1, name: 'Exterior Wash Only', price_sedan: 22, price_suv: 32, duration_minutes: 30, service_type: 'main' },
+                { id: 2, name: 'Super Wash', price_sedan: 38, price_suv: 48, duration_minutes: 45, service_type: 'main' },
+                { id: 3, name: 'Interior Detail Only', price_sedan: 70, price_suv: 85, duration_minutes: 60, service_type: 'main' },
+                { id: 4, name: 'Deluxe Polish', price_sedan: 80, price_suv: 100, duration_minutes: 75, service_type: 'main' },
+                { id: 5, name: 'Executive Detail', price_sedan: 185, price_suv: 210, duration_minutes: 120, service_type: 'main' },
+            ];
+        }
+        renderServices();
+        renderAddons();
     }
 
     function renderServices() {
-        const container = document.getElementById('services-container');
-        container.innerHTML = services.map(s => `
-            <button type="button" class="service-btn bg-slate-600 hover:bg-slate-500 rounded-2xl p-6 text-center transition tap-highlight"
-                    onclick="selectService(${s.id}, '${s.name}', ${s.price_sedan}, ${s.price_suv}, ${s.duration_minutes})">
-                <div class="text-4xl mb-2">${getServiceEmoji(s.name)}</div>
-                <div class="font-bold text-sm">${s.name}</div>
-                <div class="text-xs text-slate-400 mt-1">${s.duration_minutes}m</div>
+        const main = services.filter(s => s.service_type !== 'addon');
+        document.getElementById('services-container').innerHTML = main.map(s => `
+            <button type="button" class="service-btn bg-[#3C507D]/60 hover:bg-[#4a6291] rounded-2xl p-4 text-center transition tap-highlight"
+                    onclick="selectService(${s.id}, this)">
+                <div class="text-3xl mb-1">${getEmoji(s.name)}</div>
+                <div class="font-bold text-sm leading-tight">${s.name}</div>
+                <div class="text-xs text-yellow-300 font-bold mt-1" id="svc-price-${s.id}">
+                    $${s.price_sedan} / $${s.price_suv}
+                </div>
+                <div class="text-xs text-[#D9CBC2]/50">${s.duration_minutes}min</div>
             </button>
         `).join('');
     }
 
-    function getServiceEmoji(name) {
-        const emojis = {
-            'Vacuum': '🧹',
-            'Exterior': '💦',
-            'Super Wash': '🧼',
-            'Interior': '🪣',
-            'Deluxe': '✨',
-            'Executive': '👑'
-        };
-        return emojis[name] || '🛁';
+    function renderAddons() {
+        const addons = services.filter(s => s.service_type === 'addon');
+        if (!addons.length) return;
+        document.getElementById('addons-container').classList.remove('hidden');
+        document.getElementById('addons-list').innerHTML = addons.map(s => `
+            <button type="button" class="addon-btn text-left p-3 bg-[#3C507D]/40 hover:bg-[#4a6291] rounded-xl transition tap-highlight border-2 border-transparent"
+                    data-addon-id="${s.id}" data-addon-price="${s.price_sedan}" onclick="toggleAddon(${s.id}, ${s.price_sedan}, this)">
+                <div class="text-sm font-bold">${getEmoji(s.name)} ${s.name}</div>
+                <div class="text-xs text-yellow-300 font-bold">+$${s.price_sedan}</div>
+            </button>
+        `).join('');
+
+        // Add hidden inputs container for addon_ids
+        const form = document.querySelector('form');
+        const addonInputs = document.createElement('div');
+        addonInputs.id = 'addon-inputs';
+        form.appendChild(addonInputs);
     }
 
-    function selectService(id, name, priceSed, priceSuv, duration) {
-        selectedService = { id, name, priceSed, priceSuv, duration };
+    function selectService(id, el) {
+        const svc = services.find(s => s.id === id);
+        if (!svc) return;
+        selectedService = svc;
         document.getElementById('service_id').value = id;
-        document.querySelectorAll('.service-btn').forEach(btn => btn.classList.remove('selected'));
-        event.target.closest('.service-btn').classList.add('selected');
+        document.querySelectorAll('.service-btn').forEach(b => b.classList.remove('selected'));
+        el.classList.add('selected');
         updatePrice();
+        updateSummary();
     }
 
-    // Vehicle type selection
+    function toggleAddon(id, price, el) {
+        if (selectedAddons.has(id)) {
+            selectedAddons.delete(id);
+            el.classList.remove('border-yellow-400');
+            el.classList.add('border-transparent');
+        } else {
+            selectedAddons.add(id);
+            el.classList.remove('border-transparent');
+            el.classList.add('border-yellow-400');
+        }
+        // Sync hidden inputs
+        const container = document.getElementById('addon-inputs');
+        if (container) {
+            container.innerHTML = [...selectedAddons].map(aid =>
+                `<input type="hidden" name="addon_ids" value="${aid}">`
+            ).join('');
+        }
+        updatePrice();
+        updateSummary();
+    }
+
+    // Vehicle selection
     document.querySelectorAll('.vehicle-btn').forEach(btn => {
-        btn.addEventListener('click', (e) => {
+        btn.addEventListener('click', e => {
             e.preventDefault();
             selectedVehicleType = btn.dataset.type;
             document.getElementById('vehicle_type').value = selectedVehicleType;
-            document.querySelectorAll('.vehicle-btn').forEach(b => b.style.opacity = '0.6');
-            btn.style.opacity = '1';
+            document.querySelectorAll('.vehicle-btn').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
             updatePrice();
+            updateSummary();
         });
     });
-    document.querySelector('[data-type="sedan"]').style.opacity = '1';
 
-    // Payment method selection
-    document.getElementById('btn-member').addEventListener('click', (e) => {
+    // Payment toggle
+    document.getElementById('btn-member').addEventListener('click', e => {
         e.preventDefault();
         selectedPaymentMethod = 'member';
         document.getElementById('member-input').classList.remove('hidden');
-        document.getElementById('btn-member').style.opacity = '1';
-        document.getElementById('btn-card').style.opacity = '0.6';
+        document.getElementById('btn-member').classList.add('selected');
+        document.getElementById('btn-card').classList.remove('selected');
     });
-
-    document.getElementById('btn-card').addEventListener('click', (e) => {
+    document.getElementById('btn-card').addEventListener('click', e => {
         e.preventDefault();
         selectedPaymentMethod = 'card';
         document.getElementById('member-input').classList.add('hidden');
-        document.getElementById('member_id').value = '';
-        document.getElementById('btn-member').style.opacity = '0.6';
-        document.getElementById('btn-card').style.opacity = '1';
+        document.getElementById('member_ref_input').value = '';
+        document.getElementById('member_pk').value = '';
+        document.getElementById('member-lookup').innerHTML = '';
+        document.getElementById('btn-card').classList.add('selected');
+        document.getElementById('btn-member').classList.remove('selected');
     });
 
-    // Default to card
-    document.getElementById('btn-card').style.opacity = '1';
-
-    // Member lookup
-    document.getElementById('member_id')?.addEventListener('input', async (e) => {
-        const val = e.target.value.trim().toUpperCase();
-        if (!val) return;
+    // Member lookup by number
+    document.getElementById('member_ref_input')?.addEventListener('input', async e => {
+        const val = e.target.value.trim();
+        const pkField = document.getElementById('member_pk');
+        const lookup = document.getElementById('member-lookup');
+        if (!val) { pkField.value = ''; lookup.innerHTML = ''; return; }
         const res = await fetch(`/lookup-member?ref=${encodeURIComponent(val)}`);
         const data = await res.json();
-        const lookup = document.getElementById('member-lookup');
         if (data.found) {
-            lookup.innerHTML = `<div class="text-green-400">✓ ${data.member.full_name}</div>`;
+            lookup.innerHTML = `<div class="text-green-400 font-bold">✓ ${data.member.full_name}</div>`;
+            pkField.value = data.member.id;
+            // Auto-fill name if empty
+            const nameField = document.querySelector('input[name="customer_name"]');
+            if (nameField && !nameField.value) nameField.value = data.member.full_name;
+            const phoneField = document.querySelector('input[name="customer_phone"]');
+            if (phoneField && !phoneField.value && data.member.phone) phoneField.value = data.member.phone;
         } else {
-            lookup.innerHTML = '<div class="text-red-400">✗ Member not found</div>';
+            lookup.innerHTML = '<div class="text-red-400">✗ Member not found / Socio no encontrado</div>';
+            pkField.value = '';
         }
     });
 
-    function updatePrice() {
-        if (!selectedService) {
-            document.getElementById('price-display').textContent = '$0';
-            document.getElementById('service-display').textContent = 'Select a service';
-            return;
-        }
+    // Tip buttons
+    document.querySelectorAll('.tip-btn').forEach(btn => {
+        btn.addEventListener('click', e => {
+            e.preventDefault();
+            tipAmount = parseInt(btn.dataset.tip);
+            document.getElementById('tip_amount').value = tipAmount;
+            document.querySelectorAll('.tip-btn').forEach(b => b.classList.remove('bg-yellow-600', 'text-white'));
+            btn.classList.add('bg-yellow-600', 'text-white');
+            updatePrice();
+            updateSummary();
+        });
+    });
+    document.getElementById('tip_amount').addEventListener('input', e => {
+        tipAmount = parseFloat(e.target.value) || 0;
+        document.querySelectorAll('.tip-btn').forEach(b => b.classList.remove('bg-yellow-600', 'text-white'));
+        updatePrice();
+        updateSummary();
+    });
 
-        const price = selectedVehicleType === 'sedan' ? selectedService.priceSed : selectedService.priceSuv;
-        document.getElementById('price-display').textContent = `$${price}`;
-        document.getElementById('service-display').textContent = `${selectedService.name} (${selectedService.duration}m)`;
-        document.getElementById('vehicle-display').textContent = selectedVehicleType === 'sedan' ? '🚙 Sedan' : '🚐 SUV/Van';
+    function getAddonTotal() {
+        return [...selectedAddons].reduce((sum, id) => {
+            const s = services.find(sv => sv.id === id);
+            if (!s) return sum;
+            return sum + (selectedVehicleType === 'suv' ? parseFloat(s.price_suv) : parseFloat(s.price_sedan));
+        }, 0);
     }
 
-    // Form submission
-    document.querySelector('form').addEventListener('submit', (e) => {
+    function updatePrice() {
+        if (!selectedService) { document.getElementById('price-display').textContent = '$0'; return; }
+        const base = selectedVehicleType === 'suv' ? parseFloat(selectedService.price_suv) : parseFloat(selectedService.price_sedan);
+        const total = base + getAddonTotal() + tipAmount;
+        document.getElementById('price-display').textContent = `$${total.toFixed(0)}`;
+    }
+
+    function updateSummary() {
+        if (selectedService) {
+            document.getElementById('service-display').textContent = selectedService.name;
+            document.getElementById('vehicle-display').textContent = selectedVehicleType === 'suv' ? '🚐 SUV / Van' : '🚙 Sedan';
+        }
+        document.getElementById('tip-display').textContent = tipAmount > 0 ? `💰 Tip: $${tipAmount}` : '';
+        const addonNames = [...selectedAddons].map(id => services.find(s => s.id === id)?.name).filter(Boolean);
+        document.getElementById('addons-display').textContent = addonNames.length ? '+ ' + addonNames.join(', ') : '';
+    }
+
+    // Form submit validation
+    document.querySelector('form').addEventListener('submit', e => {
         if (!selectedService) {
             e.preventDefault();
             document.getElementById('service-error').classList.remove('hidden');
+            document.querySelector('.service-btn')?.scrollIntoView({ behavior: 'smooth' });
             return;
         }
         document.getElementById('service-error').classList.add('hidden');
+        document.getElementById('submit-btn').textContent = '⏳ Creating...';
+        document.getElementById('submit-btn').disabled = true;
     });
 
-    // Load on init
     loadServices();
     </script>
 

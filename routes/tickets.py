@@ -20,8 +20,14 @@ def _next_ticket_ref():
 
 @tickets_bp.route("/")
 def queue():
-    """Live ticket queue — Phase 2 with early completion, void, Square payments."""
+    """Live ticket queue."""
     return render_template("tickets/queue_phase2.html")
+
+
+@tickets_bp.route("/tv")
+def tv_display():
+    """Big-screen TV queue display."""
+    return render_template("tickets/tv.html")
 
 
 @tickets_bp.route("/new")
@@ -33,10 +39,28 @@ def new_ticket():
 @tickets_bp.route("/create", methods=["POST"])
 def create_ticket():
     """Create a new ticket — auto-starts immediately."""
-    service_id = int(request.form["service_id"])
+    raw_service_id = request.form.get("service_id", "").strip()
+    if not raw_service_id.isdigit():
+        flash("Please select a service before creating the ticket.", "error")
+        return redirect(url_for("tickets.new_ticket"))
+    service_id = int(raw_service_id)
+
     vehicle_type = request.form["vehicle_type"]
-    member_id = request.form.get("member_id") or None
+
+    # member_id must be the member's numeric database ID (resolved client-side
+    # via /lookup-member from the typed ref like "SAS-001"), never the raw ref
+    # itself — the column is an integer foreign key. Validate defensively so a
+    # stale/garbled value can never crash the insert.
+    raw_member_id = request.form.get("member_id", "").strip()
+    member_id = None
+    if raw_member_id.isdigit():
+        if query_one("SELECT id FROM sas_members WHERE id = %s", (int(raw_member_id),)):
+            member_id = int(raw_member_id)
+
     customer_name = request.form.get("customer_name", "").strip() or None
+    customer_phone = request.form.get("customer_phone", "").strip() or None
+    sms_opt_in = request.form.get("sms_opt_in") == "1"
+    tip_amount = float(request.form.get("tip_amount", "0") or 0)
     license_plate = request.form.get("license_plate", "").strip() or None
     source = request.form.get("source", "walk_in")
     addon_ids = request.form.getlist("addon_ids")
@@ -48,6 +72,10 @@ def create_ticket():
         SELECT price_sedan, price_suv, duration_minutes, name
         FROM sas_services WHERE id = %s
     """, (service_id,))
+
+    if not svc:
+        flash("That service could not be found — please pick a service again.", "error")
+        return redirect(url_for("tickets.new_ticket"))
 
     price = float(svc["price_suv"] if vehicle_type == "suv" else svc["price_sedan"])
     duration = svc["duration_minutes"]
@@ -67,22 +95,34 @@ def create_ticket():
     notes_parts = []
     if addon_names:
         notes_parts.append("Add-ons: " + ", ".join(addon_names))
+    if tip_amount > 0:
+        notes_parts.append(f"Tip: ${tip_amount:.0f}")
     notes = " | ".join(notes_parts) if notes_parts else None
 
     ticket_ref = _next_ticket_ref()
 
+    payment_method = 'brentwood' if member_id else 'square'
+
     # Auto-start ticket immediately when created
-    insert_returning("""
+    new_ticket = insert_returning("""
         INSERT INTO sas_tickets (
-            ticket_ref, service_id, member_id, customer_name,
+            ticket_ref, service_id, member_id, customer_name, customer_phone,
             vehicle_type, license_plate, service_price, duration_minutes,
-            source, notes, urgent, pickup_time, status, queued_at, started_at
+            source, notes, urgent, pickup_time, payment_method, status, queued_at, started_at
         )
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, NOW(), NOW())
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, NOW(), NOW())
         RETURNING id
-    """, (ticket_ref, service_id, member_id, customer_name,
+    """, (ticket_ref, service_id, member_id, customer_name, customer_phone,
           vehicle_type, license_plate, price, duration,
-          source, notes, urgent, pickup_time, 'in_progress'))
+          source, notes, urgent, pickup_time, payment_method, 'in_progress'))
+
+    # Schedule SMS if opted in and phone provided
+    if sms_opt_in and customer_phone:
+        try:
+            from routes.sms import store_sms_pending
+            store_sms_pending(new_ticket['id'], customer_phone)
+        except Exception:
+            pass
 
     flash(f"Ticket {ticket_ref} started", "success")
     return redirect(url_for("tickets.queue"))
@@ -186,19 +226,43 @@ def api_auto_complete():
         WHERE id = %s AND status = 'in_progress'
     """, (ticket_id,))
 
+    _try_send_sms(ticket_id)
     return jsonify({"ok": True})
+
+
+def _try_send_sms(ticket_id):
+    """Fire SMS to customer if they opted in."""
+    try:
+        from routes.sms import send_ready_sms
+        send_ready_sms(ticket_id)
+    except Exception:
+        pass
 
 
 @tickets_bp.route("/api/services")
 def api_services():
     """Get all active services as JSON."""
-    services = query("""
-        SELECT id, name, slug, price_sedan, price_suv, category,
-               duration_minutes, available_mobile, available_store
-        FROM sas_services
-        WHERE is_active = TRUE
-        ORDER BY sort_order
-    """)
+    try:
+        services = query("""
+            SELECT id, name, slug, price_sedan, price_suv, category,
+                   duration_minutes, available_mobile, available_store, service_type
+            FROM sas_services
+            WHERE is_active = TRUE
+            ORDER BY sort_order
+        """)
+    except Exception:
+        # service_type column may not exist yet if scripts/update_menu_2026.py
+        # hasn't been run against this database. Fall back without it so the
+        # ticket form still works (just without add-on filtering).
+        services = query("""
+            SELECT id, name, slug, price_sedan, price_suv, category,
+                   duration_minutes, available_mobile, available_store
+            FROM sas_services
+            WHERE is_active = TRUE
+            ORDER BY sort_order
+        """)
+        for s in services:
+            s["service_type"] = "main"
     return jsonify(services)
 
 
@@ -224,6 +288,7 @@ def api_complete_early():
         WHERE id = %s AND status = 'in_progress'
     """, (ticket_id,))
 
+    _try_send_sms(ticket_id)
     return jsonify({"ok": True})
 
 
@@ -340,26 +405,23 @@ def lookup_plate():
 
 @tickets_bp.route("/lookup-member")
 def lookup_member():
-    """AJAX: look up member by member_ref (e.g. SAS-001)."""
-    ref = request.args.get("ref", "").strip().upper()
+    """AJAX: look up member by Brentwood member number (any format: 2, 453, 0485)."""
+    ref = request.args.get("ref", "").strip()
     if not ref:
         return jsonify({"found": False})
+
+    # Strip leading zeros for flexible matching — "0485" and "485" both find the same member
+    ref_stripped = ref.lstrip("0") or "0"
+
     member = query_one("""
-        SELECT id, member_ref, full_name, phone, vehicle_type, vehicle_make,
-               vehicle_model, vehicle_color, license_plate, membership_tier
+        SELECT id, member_ref, full_name, phone, vehicle_type,
+               vehicle_make, vehicle_model, vehicle_color, license_plate, membership_tier
         FROM sas_members
-        WHERE UPPER(member_ref) = %s AND is_active = TRUE
-    """, (ref,))
-    if member:
-        return jsonify({"found": True, "member": member})
-    # Try partial match
-    member = query_one("""
-        SELECT id, member_ref, full_name, phone, vehicle_type, vehicle_make,
-               vehicle_model, vehicle_color, license_plate, membership_tier
-        FROM sas_members
-        WHERE UPPER(member_ref) LIKE %s AND is_active = TRUE
+        WHERE (member_ref = %s OR member_ref = %s OR LTRIM(member_ref, '0') = %s)
+          AND is_active = TRUE
         LIMIT 1
-    """, (f"%{ref}%",))
+    """, (ref, ref_stripped, ref_stripped))
+
     if member:
         return jsonify({"found": True, "member": member})
     return jsonify({"found": False})

@@ -7,12 +7,6 @@ from db import query, query_one, execute, insert_returning
 members_bp = Blueprint("members", __name__)
 
 
-def _next_member_ref():
-    row = query_one("SELECT MAX(id) as max_id FROM sas_members")
-    next_id = (row["max_id"] or 0) + 1
-    return f"SAS-{next_id:03d}"
-
-
 @members_bp.route("/")
 def index():
     """Member directory."""
@@ -23,9 +17,9 @@ def index():
                    (SELECT MAX(queued_at) FROM sas_tickets WHERE member_id = sas_members.id) as last_visit
             FROM sas_members
             WHERE is_active = TRUE
-              AND (full_name ILIKE %s OR license_plate ILIKE %s OR phone ILIKE %s)
+              AND (full_name ILIKE %s OR member_ref ILIKE %s OR license_plate ILIKE %s OR phone ILIKE %s)
             ORDER BY full_name
-        """, (f"%{search}%", f"%{search}%", f"%{search}%"))
+        """, (f"%{search}%", f"%{search}%", f"%{search}%", f"%{search}%"))
     else:
         members = query("""
             SELECT *, (SELECT COUNT(*) FROM sas_tickets WHERE member_id = sas_members.id) as visit_count,
@@ -37,8 +31,16 @@ def index():
 
 @members_bp.route("/add", methods=["POST"])
 def add():
-    """Add a new member."""
-    ref = _next_member_ref()
+    """Add a new member using their Brentwood member number."""
+    ref = request.form.get("member_ref", "").strip()
+    if not ref:
+        flash("Member number is required", "error")
+        return redirect(url_for("members.index"))
+    # Check for duplicate
+    existing = query_one("SELECT id FROM sas_members WHERE member_ref = %s", (ref,))
+    if existing:
+        flash(f"Member #{ref} already exists", "error")
+        return redirect(url_for("members.index"))
     insert_returning("""
         INSERT INTO sas_members (member_ref, full_name, email, phone, membership_tier,
             vehicle_type, vehicle_make, vehicle_model, vehicle_year, vehicle_color, license_plate, notes)
@@ -50,7 +52,7 @@ def add():
           request.form.get("vehicle_model"), request.form.get("vehicle_year") or None,
           request.form.get("vehicle_color"), request.form.get("license_plate"),
           request.form.get("notes")))
-    flash(f"Member {ref} added", "success")
+    flash(f"Member #{ref} added", "success")
     return redirect(url_for("members.index"))
 
 
