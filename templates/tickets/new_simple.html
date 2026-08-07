@@ -282,32 +282,36 @@
         renderAddons();
     }
 
-    const SERVICE_DESCRIPTIONS = {
-        'Super Wash':          'Exterior wash + interior vacuum + window cleaning + tire cleaning',
-        'Lavado Super':        'Exterior wash + interior vacuum + window cleaning + tire cleaning',
-        'Deluxe Polish':       'Super Wash + interior wipe down, console cleaning, tire dressing, express wax & polish',
-        'Executive Detail':    'Full detail — deep interior, upholstery shampoo, clay bar, premium wax & leather conditioning',
-        'Exterior Wash Only':  'Quick exterior hand wash, wheels, and tire dressing only',
-        'Interior Detail Only':'Full interior vacuum, carpet & upholstery shampoo, surface conditioning',
+    const SERVICE_META = {
+        'Exterior Wash Only':   { emoji: '🫧', desc: 'Exterior Hand Wash' },
+        'Super Wash':           { emoji: '🫧', desc: 'Complete Basic Wash + Interior' },
+        'Deluxe Polish':        { emoji: '✨', desc: 'Premium Wash + hand wax and polish' },
+        'Deluxe Wash':          { emoji: '✨', desc: 'Premium Wash + hand wax and polish' },
+        'Executive Detail':     { emoji: '👑', desc: 'Complete Interior & Exterior Detail' },
     };
 
+    // Interior Detail is add-on only — exclude from main services list
+    const ADDON_ONLY = ['Interior Detail Only', 'interior-detail'];
+
     function renderServices() {
-        const main = services.filter(s => s.service_type !== 'addon');
+        const main = services.filter(s =>
+            s.service_type !== 'addon' && !ADDON_ONLY.includes(s.name) && !ADDON_ONLY.includes(s.slug)
+        );
         document.getElementById('services-container').innerHTML = main.map(s => {
-            const desc = SERVICE_DESCRIPTIONS[s.name] || '';
+            const meta = SERVICE_META[s.name] || { emoji: '🚗', desc: '' };
             return `
-            <button type="button" class="service-btn col-span-1 bg-[#3C507D]/60 hover:bg-[#4a6291] rounded-2xl p-4 text-left transition tap-highlight"
+            <button type="button" class="service-btn bg-[#3C507D]/60 hover:bg-[#4a6291] rounded-2xl p-4 text-left transition tap-highlight"
                     onclick="selectService(${s.id}, this)">
-                <div class="text-2xl mb-1">${getEmoji(s.name)}</div>
-                <div class="font-bold text-sm leading-tight text-white">${s.name}</div>
-                ${desc ? `<div class="text-xs text-[#D9CBC2]/60 mt-1 leading-snug">${desc}</div>` : ''}
+                <div class="text-2xl mb-1">${meta.emoji}</div>
+                <div class="font-bold text-sm text-white leading-tight">${s.name}</div>
+                <div class="text-xs text-[#D9CBC2]/60 mt-1">${meta.desc}</div>
                 <div class="text-sm text-yellow-300 font-black mt-2">
                     $${parseFloat(s.price_sedan).toFixed(0)} <span class="text-xs font-normal text-[#D9CBC2]/50">sedan</span>
                     &nbsp;·&nbsp;
                     $${parseFloat(s.price_suv).toFixed(0)} <span class="text-xs font-normal text-[#D9CBC2]/50">SUV</span>
                 </div>
-            </button>
-        `}).join('');
+            </button>`;
+        }).join('');
     }
 
     function renderAddons() {
