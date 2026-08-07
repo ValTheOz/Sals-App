@@ -3,121 +3,125 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SAL'S — Car Queue</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <title>SAL'S — Queue Display</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap');
-        * { font-family: 'Inter', -apple-system, sans-serif; }
-        body { background: #040d1e; overflow: hidden; }
-        .card-in { animation: slideIn 0.4s ease-out; }
-        @keyframes slideIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
-        .blink { animation: blink 1.5s infinite; }
-        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
-        .ticker { animation: scroll 30s linear infinite; }
-        @keyframes scroll { from { transform: translateX(100%); } to { transform: translateX(-100%); } }
+        * { margin:0; padding:0; box-sizing:border-box; font-family:'Inter',sans-serif; -webkit-font-smoothing:antialiased; }
+        body { background:#060d1a; color:white; height:100vh; overflow:hidden; display:flex; flex-direction:column; }
+
+        .header { padding:20px 36px; border-bottom:1px solid rgba(255,255,255,0.05); display:flex; align-items:center; justify-content:space-between; flex-shrink:0; }
+        .logo-text { font-size:28px; font-weight:900; letter-spacing:-0.02em; }
+        .logo-gold { color:#E0C58F; }
+        .logo-sub { font-size:11px; color:rgba(255,255,255,0.3); letter-spacing:0.15em; text-transform:uppercase; margin-top:2px; }
+        .clock { font-size:44px; font-weight:900; color:#E0C58F; letter-spacing:-0.02em; text-align:right; }
+        .clock-date { font-size:12px; color:rgba(255,255,255,0.3); text-align:right; margin-top:2px; letter-spacing:0.05em; }
+
+        .main { flex:1; display:grid; grid-template-columns:1fr 340px; gap:0; overflow:hidden; }
+
+        .in-progress { padding:28px 32px; border-right:1px solid rgba(255,255,255,0.05); overflow-y:auto; }
+        .section-label { font-size:10px; font-weight:700; letter-spacing:0.2em; text-transform:uppercase; color:rgba(255,255,255,0.3); margin-bottom:20px; display:flex; align-items:center; gap:8px; }
+        .section-dot { width:6px; height:6px; border-radius:50%; animation:pulse 2s infinite; }
+        @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+        .work-card { background:#0d1b30; border:1px solid rgba(255,255,255,0.06); border-radius:20px; padding:24px; margin-bottom:16px; display:flex; align-items:center; justify-content:space-between; }
+        .work-card.ready { border-color:rgba(52,211,153,0.3); background:#071a12; }
+        .work-name { font-size:32px; font-weight:900; color:white; line-height:1; }
+        .work-service { font-size:17px; color:rgba(255,255,255,0.5); margin-top:6px; font-weight:500; }
+        .work-vehicle { font-size:14px; color:rgba(255,255,255,0.3); margin-top:4px; }
+        .work-time { text-align:right; }
+        .work-mins { font-size:36px; font-weight:900; color:#fbbf24; line-height:1; }
+        .work-mins.ready-txt { color:#34d399; font-size:22px; }
+        .work-mins-label { font-size:12px; color:rgba(255,255,255,0.3); margin-top:4px; }
+
+        .queue-panel { padding:28px 24px; background:#080e1c; overflow-y:auto; }
+        .queue-item { background:#0d1b30; border:1px solid rgba(255,255,255,0.05); border-radius:14px; padding:14px 16px; margin-bottom:10px; display:flex; align-items:center; gap:14px; }
+        .queue-num { font-size:22px; font-weight:900; color:rgba(255,255,255,0.2); width:28px; flex-shrink:0; }
+        .queue-name { font-size:16px; font-weight:700; color:white; }
+        .queue-service { font-size:13px; color:rgba(255,255,255,0.4); margin-top:2px; }
+
+        .done-count { margin-top:auto; padding-top:24px; border-top:1px solid rgba(255,255,255,0.06); margin-top:20px; text-align:center; }
+        .done-num { font-size:56px; font-weight:900; color:#34d399; line-height:1; }
+        .done-label { font-size:11px; color:rgba(255,255,255,0.3); letter-spacing:0.1em; text-transform:uppercase; margin-top:4px; }
+
+        .bottom-bar { flex-shrink:0; border-top:1px solid rgba(255,255,255,0.05); background:#060d1a; display:flex; align-items:center; gap:16px; padding:0 24px; height:90px; }
+        .ticker-wrap { flex:1; overflow:hidden; }
+        .ticker { display:inline-block; white-space:nowrap; animation:scroll 30s linear infinite; font-size:12px; color:rgba(255,255,255,0.25); letter-spacing:0.1em; text-transform:uppercase; }
+        @keyframes scroll { from{transform:translateX(100vw)} to{transform:translateX(-100%)} }
+        .empty-state { text-align:center; color:rgba(255,255,255,0.12); padding:60px 0; font-size:18px; }
     </style>
 </head>
-<body class="text-white min-h-screen flex flex-col" style="background: linear-gradient(135deg, #040d1e 0%, #0a1a3d 50%, #040d1e 100%);">
+<body>
 
-    <!-- Header -->
-    <div class="flex items-center justify-between px-10 py-5 border-b border-white/10">
+    <div class="header">
         <div>
-            <div class="text-4xl font-black tracking-tight text-white">SAL'S <span class="text-[#E0C58F]">DETAILED SHINE</span></div>
-            <div class="text-white/50 text-lg mt-1">Brentwood Country Club</div>
+            <div class="logo-text">SAL'S <span class="logo-gold">DETAILED SHINE</span></div>
+            <div class="logo-sub">Brentwood Country Club</div>
         </div>
-        <div class="text-right">
-            <div class="text-5xl font-black text-[#E0C58F]" id="clock">--:--</div>
-            <div class="text-white/50 text-base mt-1" id="dateline"></div>
+        <div>
+            <div class="clock" id="clock">--:--</div>
+            <div class="clock-date" id="dateline"></div>
         </div>
     </div>
 
-    <!-- Main content -->
-    <div class="flex-1 flex gap-0 overflow-hidden">
+    <div class="main">
 
-        <!-- IN PROGRESS — left 2/3 -->
-        <div class="flex-1 p-8 border-r border-white/10">
-            <div class="flex items-center gap-3 mb-6">
-                <div class="w-4 h-4 rounded-full bg-amber-400 blink"></div>
-                <span class="text-2xl font-bold text-amber-300 tracking-wider uppercase">In Progress / En Progreso</span>
-                <span class="ml-auto text-amber-400 text-xl font-bold" id="working-count">0</span>
+        <!-- In Progress -->
+        <div class="in-progress">
+            <div class="section-label">
+                <div class="section-dot" style="background:#fbbf24;"></div>
+                In Progress / En Progreso
+                <span style="margin-left:auto;font-size:20px;font-weight:900;color:#fbbf24;" id="working-count">0</span>
             </div>
-            <div id="working-list" class="space-y-5">
-                <div class="text-center text-white/30 text-2xl py-20">No cars in progress</div>
+            <div id="working-list">
+                <div class="empty-state">No cars in progress</div>
             </div>
         </div>
 
-        <!-- QUEUE — right 1/3 -->
-        <div class="w-80 p-8 bg-white/3">
-            <div class="flex items-center gap-3 mb-6">
-                <div class="w-4 h-4 rounded-full bg-blue-400 blink"></div>
-                <span class="text-xl font-bold text-blue-300 tracking-wider uppercase">Waiting / Esperando</span>
-                <span class="ml-auto text-blue-400 text-xl font-bold" id="waiting-count">0</span>
+        <!-- Queue + Done -->
+        <div class="queue-panel" style="display:flex;flex-direction:column;">
+            <div class="section-label">
+                <div class="section-dot" style="background:#60a5fa;"></div>
+                Waiting / Esperando
+                <span style="margin-left:auto;font-size:20px;font-weight:900;color:#60a5fa;" id="waiting-count">0</span>
             </div>
-            <div id="waiting-list" class="space-y-3">
-                <div class="text-center text-white/30 text-lg py-10">No cars waiting</div>
+            <div id="waiting-list">
+                <div style="text-align:center;color:rgba(255,255,255,0.12);padding:30px 0;font-size:15px;">No cars waiting</div>
             </div>
-
-            <!-- Done today count -->
-            <div class="mt-8 pt-6 border-t border-white/10 text-center">
-                <div class="text-white/40 text-sm uppercase tracking-wider mb-1">Completed Today / Completados Hoy</div>
-                <div class="text-5xl font-black text-green-400" id="done-count">0</div>
+            <div class="done-count">
+                <div class="done-num" id="done-count">0</div>
+                <div class="done-label">Completed Today</div>
             </div>
         </div>
 
     </div>
 
-    <!-- Bottom bar: ticker + Spotify -->
-    <div class="border-t border-white/10 bg-[#0a1428] flex items-center gap-4 px-6" style="height:90px;">
-        <!-- Spotify embed -->
-        <div class="flex-shrink-0">
-            <iframe id="spotify-embed"
-                src="https://open.spotify.com/embed/playlist/37i9dQZF1DX4sWSpwq3LiO?utm_source=generator&theme=0"
-                width="300" height="80" frameborder="0"
-                allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-                loading="lazy" style="border-radius:10px;">
-            </iframe>
-        </div>
-        <!-- Ticker -->
-        <div class="flex-1 overflow-hidden">
-            <div class="whitespace-nowrap ticker text-white/40 text-sm tracking-widest uppercase">
-                SAL'S DETAILED SHINE &nbsp;&nbsp;•&nbsp;&nbsp; Brentwood Country Club &nbsp;&nbsp;•&nbsp;&nbsp; Thank you for your patience / Gracias por su paciencia &nbsp;&nbsp;•&nbsp;&nbsp;
-            </div>
+    <div class="bottom-bar">
+        <iframe src="https://open.spotify.com/embed/playlist/37i9dQZF1DX4sWSpwq3LiO?utm_source=generator&theme=0"
+            width="280" height="72" frameborder="0"
+            allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+            style="border-radius:10px; flex-shrink:0;">
+        </iframe>
+        <div class="ticker-wrap">
+            <span class="ticker">SAL'S DETAILED SHINE &nbsp;&nbsp;•&nbsp;&nbsp; Brentwood Country Club &nbsp;&nbsp;•&nbsp;&nbsp; Thank you for your patience / Gracias por su paciencia &nbsp;&nbsp;•&nbsp;&nbsp; We look forward to serving you / Es un placer servirle &nbsp;&nbsp;•&nbsp;&nbsp;</span>
         </div>
     </div>
 
     <script>
     function updateClock() {
         const now = new Date();
-        const h = String(now.getHours()).padStart(2, '0');
-        const m = String(now.getMinutes()).padStart(2, '0');
-        document.getElementById('clock').textContent = `${h}:${m}`;
+        const h = now.getHours() % 12 || 12;
+        const m = String(now.getMinutes()).padStart(2,'0');
+        const ampm = now.getHours() >= 12 ? 'PM' : 'AM';
+        document.getElementById('clock').textContent = `${h}:${m} ${ampm}`;
         const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
         const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-        document.getElementById('dateline').textContent = `${days[now.getDay()]}, ${months[now.getMonth()]} ${now.getDate()}`;
-    }
-
-    function getServiceShortName(name) {
-        const map = {
-            'Exterior Wash Only': 'Exterior Wash',
-            'Super Wash': 'Super Wash',
-            'Interior Detail Only': 'Interior Detail',
-            'Deluxe Polish': 'Deluxe Polish',
-            'Executive Detail': 'Executive Detail',
-        };
-        return map[name] || name;
-    }
-
-    function formatRemaining(mins) {
-        if (mins <= 0) return '<span class="text-green-400">Ready soon!</span>';
-        if (mins < 5) return `<span class="text-orange-400">${mins} min</span>`;
-        return `<span class="text-amber-300">${mins} min</span>`;
+        document.getElementById('dateline').textContent = `${days[now.getDay()]} · ${months[now.getMonth()]} ${now.getDate()}`;
     }
 
     async function loadQueue() {
         try {
             const res = await fetch('/api/queue-today');
             const data = await res.json();
-
             const working = data.tickets.filter(t => t.status === 'in_progress');
             const waiting = data.tickets.filter(t => t.status === 'queued');
             const done = data.tickets.filter(t => t.status === 'done');
@@ -126,59 +130,42 @@
             document.getElementById('waiting-count').textContent = waiting.length;
             document.getElementById('done-count').textContent = done.length;
 
-            // Working cars — big cards
-            if (working.length === 0) {
-                document.getElementById('working-list').innerHTML = '<div class="text-center text-white/20 text-2xl py-20">No cars in progress<br><span class="text-base">Ningún auto en progreso</span></div>';
+            if (!working.length) {
+                document.getElementById('working-list').innerHTML = '<div class="empty-state">No cars in progress<br><span style="font-size:14px;">Ningún auto en progreso</span></div>';
             } else {
                 document.getElementById('working-list').innerHTML = working.map(t => {
                     const name = t.member_name || t.customer_name || 'Guest';
-                    const svc = getServiceShortName(t.service_name);
-                    const vehicle = t.vehicle_type === 'suv' ? '🚐 SUV/Van' : '🚙 Sedan';
-                    const remaining = formatRemaining(t.remaining_minutes);
-                    const isOver = t.is_expired;
-                    return `
-                        <div class="card-in rounded-2xl p-6 ${isOver ? 'bg-orange-500/20 border border-orange-400/50' : 'bg-amber-500/15 border border-amber-400/30'}">
-                            <div class="flex items-start justify-between">
-                                <div class="flex-1">
-                                    <div class="text-3xl font-black text-white leading-tight">${name}</div>
-                                    <div class="text-xl text-amber-200 mt-1 font-semibold">${svc}</div>
-                                    <div class="text-white/50 text-lg mt-1">${vehicle}</div>
-                                </div>
-                                <div class="text-right ml-4">
-                                    <div class="text-4xl font-black leading-none">${remaining}</div>
-                                    <div class="text-white/40 text-sm mt-1">remaining</div>
-                                </div>
-                            </div>
-                            ${isOver ? '<div class="mt-3 text-orange-300 font-bold text-base blink">⚡ Almost done! / ¡Casi listo!</div>' : ''}
+                    const isReady = t.is_expired;
+                    return `<div class="work-card ${isReady ? 'ready' : ''}">
+                        <div>
+                            <div class="work-name">${name}</div>
+                            <div class="work-service">${t.service_name}</div>
+                            <div class="work-vehicle">${t.vehicle_type === 'suv' ? '🚐 SUV/Van' : '🚙 Sedan'}</div>
                         </div>
-                    `;
+                        <div class="work-time">
+                            ${isReady
+                                ? `<div class="work-mins ready-txt">✦ Ready!</div>`
+                                : `<div class="work-mins">${t.remaining_minutes}m</div><div class="work-mins-label">remaining</div>`}
+                        </div>
+                    </div>`;
                 }).join('');
             }
 
-            // Waiting cars — compact list
-            if (waiting.length === 0) {
-                document.getElementById('waiting-list').innerHTML = '<div class="text-center text-white/20 text-base py-8">No cars waiting<br>Ningún auto esperando</div>';
+            if (!waiting.length) {
+                document.getElementById('waiting-list').innerHTML = '<div style="text-align:center;color:rgba(255,255,255,0.12);padding:20px 0;font-size:14px;">No cars waiting</div>';
             } else {
-                document.getElementById('waiting-list').innerHTML = waiting.map((t, i) => {
+                document.getElementById('waiting-list').innerHTML = waiting.map((t,i) => {
                     const name = t.member_name || t.customer_name || 'Guest';
-                    const svc = getServiceShortName(t.service_name);
-                    return `
-                        <div class="rounded-xl p-4 bg-blue-500/10 border border-blue-400/20">
-                            <div class="flex items-center gap-3">
-                                <div class="text-2xl font-black text-blue-400 w-8">${i + 1}</div>
-                                <div>
-                                    <div class="font-bold text-white text-base">${name}</div>
-                                    <div class="text-blue-200/70 text-sm">${svc} · ${t.duration_minutes}min</div>
-                                </div>
-                            </div>
+                    return `<div class="queue-item">
+                        <div class="queue-num">${i+1}</div>
+                        <div>
+                            <div class="queue-name">${name}</div>
+                            <div class="queue-service">${t.service_name}</div>
                         </div>
-                    `;
+                    </div>`;
                 }).join('');
             }
-
-        } catch(e) {
-            console.error('Queue error:', e);
-        }
+        } catch(e) { console.error(e); }
     }
 
     updateClock();
@@ -186,6 +173,5 @@
     loadQueue();
     setInterval(loadQueue, 20000);
     </script>
-
 </body>
 </html>

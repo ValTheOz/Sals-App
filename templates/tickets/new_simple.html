@@ -2,531 +2,506 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
     <title>New Ticket — SAL'S</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
-        .tap-highlight { -webkit-tap-highlight-color: transparent; }
-        .service-btn { transition: all 0.2s; border: 3px solid transparent; }
-        .service-btn.selected { border-color: #E0C58F; transform: scale(1.05); box-shadow: 0 0 20px rgba(224,197,143,0.4); }
-        .service-btn:active { transform: scale(0.98); }
-        .vehicle-btn { transition: all 0.2s; border: 3px solid transparent; }
-        .vehicle-btn.selected { border-color: #60a5fa; transform: scale(1.05); }
-        .payment-btn { transition: all 0.2s; border: 3px solid transparent; }
-        .payment-btn.selected { border-color: #4ade80; }
+        * { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background: #080f1e; }
+
+        .section-card { background: #0f1d35; border: 1px solid rgba(255,255,255,0.06); border-radius: 20px; }
+        .section-label { font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #E0C58F; margin-bottom: 14px; }
+
+        .service-btn {
+            background: #152240;
+            border: 2px solid transparent;
+            border-radius: 16px;
+            padding: 16px;
+            text-align: left;
+            transition: all 0.15s;
+            cursor: pointer;
+            width: 100%;
+        }
+        .service-btn:active { transform: scale(0.97); }
+        .service-btn.selected {
+            background: #1a2e55;
+            border-color: #E0C58F;
+            box-shadow: 0 0 0 1px #E0C58F20, 0 4px 20px #E0C58F15;
+        }
+
+        .vehicle-btn {
+            background: #152240;
+            border: 2px solid transparent;
+            border-radius: 16px;
+            padding: 20px;
+            text-align: center;
+            transition: all 0.15s;
+            cursor: pointer;
+            width: 100%;
+        }
+        .vehicle-btn.selected { background: #1a2e55; border-color: #60a5fa; }
+
+        .pay-btn {
+            background: #152240;
+            border: 2px solid transparent;
+            border-radius: 16px;
+            padding: 16px 20px;
+            text-align: center;
+            transition: all 0.15s;
+            cursor: pointer;
+            width: 100%;
+        }
+        .pay-btn.selected { background: #1a2e55; border-color: #34d399; }
+
+        .addon-btn {
+            background: #152240;
+            border: 2px solid transparent;
+            border-radius: 12px;
+            padding: 12px;
+            text-align: left;
+            transition: all 0.15s;
+            cursor: pointer;
+            width: 100%;
+        }
+        .addon-btn.selected { background: #1c2d1c; border-color: #34d399; }
+
+        .activity-btn {
+            background: #152240;
+            border: 2px solid transparent;
+            border-radius: 12px;
+            padding: 12px 8px;
+            text-align: center;
+            transition: all 0.15s;
+            cursor: pointer;
+        }
+        .activity-btn.selected { background: #1a2e4a; border-color: #60a5fa; }
+
+        .tip-preset {
+            background: #152240;
+            border: 2px solid transparent;
+            border-radius: 10px;
+            padding: 10px;
+            text-align: center;
+            transition: all 0.15s;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 15px;
+            color: white;
+        }
+        .tip-preset.selected { background: #2a1e00; border-color: #E0C58F; color: #E0C58F; }
+
+        input[type="text"], input[type="tel"], input[type="number"], input[type="time"] {
+            background: #152240;
+            border: 1.5px solid rgba(255,255,255,0.08);
+            border-radius: 12px;
+            color: white;
+            padding: 14px 16px;
+            width: 100%;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.15s;
+            font-family: 'Inter', sans-serif;
+        }
+        input:focus { border-color: #E0C58F; }
+        input::placeholder { color: rgba(255,255,255,0.2); }
+
+        .submit-btn {
+            background: linear-gradient(135deg, #E0C58F 0%, #c9a86f 100%);
+            color: #080f1e;
+            font-weight: 900;
+            font-size: 18px;
+            border-radius: 18px;
+            padding: 20px;
+            width: 100%;
+            border: none;
+            cursor: pointer;
+            transition: all 0.15s;
+            letter-spacing: 0.02em;
+        }
+        .submit-btn:active { transform: scale(0.98); opacity: 0.9; }
+
+        .price-bar {
+            background: linear-gradient(135deg, #0f1d35, #152240);
+            border: 1px solid rgba(224,197,143,0.2);
+            border-radius: 20px;
+            padding: 20px 24px;
+        }
     </style>
 </head>
-<body class="bg-gradient-to-br from-[#0d1a3d] via-[#112250] to-[#0d1a3d] text-white min-h-screen p-4 md:p-6">
+<body class="text-white min-h-screen pb-8">
 
-    <div class="max-w-2xl mx-auto">
+    <!-- Header -->
+    <div style="background:#080f1e; border-bottom:1px solid rgba(255,255,255,0.06); padding:16px 20px; position:sticky; top:0; z-index:50; display:flex; align-items:center; justify-content:space-between;">
+        <div>
+            <div style="font-size:20px; font-weight:900; color:white; letter-spacing:-0.02em;">New Ticket</div>
+            <div style="font-size:11px; color:rgba(255,255,255,0.35); margin-top:1px;">Nuevo Ticket</div>
+        </div>
+        <a href="/" style="background:#152240; color:rgba(255,255,255,0.6); font-size:13px; font-weight:600; padding:8px 14px; border-radius:10px; text-decoration:none;">← Queue</a>
+    </div>
 
-        <!-- Header -->
-        <div class="mb-6 flex items-center justify-between">
-            <div>
-                <h1 class="text-4xl font-black text-white">NEW TICKET</h1>
-                <p class="text-[#D9CBC2]/60 text-sm mt-1">Nuevo Ticket</p>
+    <div style="max-width:600px; margin:0 auto; padding:20px 16px;" class="space-y-4">
+    <form method="POST" action="/create">
+
+        <!-- SERVICE -->
+        <div class="section-card p-5">
+            <div class="section-label">Service / Servicio</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;" id="services-container">
+                <div style="grid-column:span 2; text-align:center; color:rgba(255,255,255,0.3); padding:20px; font-size:14px;">Loading...</div>
             </div>
-            <a href="/" class="text-[#D9CBC2]/70 hover:text-white text-sm font-medium underline">← Queue</a>
+            <input type="hidden" id="service_id" name="service_id" required>
+            <div id="service-error" class="hidden" style="color:#f87171; font-size:13px; margin-top:10px; font-weight:600;">⚠ Please select a service</div>
         </div>
 
-        <form method="POST" action="/create" class="space-y-6">
-
-            <!-- STEP 1: Service -->
-            <div>
-                <div class="bg-gradient-to-r from-purple-600 to-purple-700 px-5 py-3 rounded-t-2xl font-bold text-lg flex items-center gap-2 mb-1">
-                    <span>🛁</span>
-                    <span>Service <span class="font-normal text-purple-200 text-sm">/ Servicio</span></span>
-                </div>
-                <div class="bg-[#3C507D]/25 rounded-b-2xl p-4 backdrop-blur">
-                    <div class="grid grid-cols-2 md:grid-cols-3 gap-3" id="services-container">
-                        <div class="col-span-2 md:col-span-3 text-center text-[#D9CBC2]/50 py-4 text-sm">Loading services...</div>
-                    </div>
-                    <!-- Add-ons -->
-                    <div class="mt-4">
-                        <div class="text-xs text-[#D9CBC2]/70 mb-2 font-bold uppercase tracking-wider">Add-ons / Adicionales (optional)</div>
-                        <div class="grid grid-cols-2 gap-2" id="addons-list">
-                            <div class="col-span-2 text-xs text-[#D9CBC2]/40 text-center py-2">Loading add-ons...</div>
-                        </div>
-                    </div>
-                </div>
-                <input type="hidden" id="service_id" name="service_id" required>
-                <div id="service-error" class="text-red-400 text-sm mt-1 hidden">⚠ Please select a service / Por favor seleccione un servicio</div>
+        <!-- ADD-ONS -->
+        <div class="section-card p-5">
+            <div class="section-label">Add-ons / Adicionales</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;" id="addons-list">
+                <div style="grid-column:span 2; text-align:center; color:rgba(255,255,255,0.2); font-size:13px; padding:12px;">Loading...</div>
             </div>
+        </div>
 
-            <!-- STEP 2: Vehicle Type -->
-            <div>
-                <div class="bg-gradient-to-r from-blue-600 to-blue-700 px-5 py-3 rounded-t-2xl font-bold text-lg flex items-center gap-2 mb-1">
-                    <span>🚗</span>
-                    <span>Vehicle <span class="font-normal text-blue-200 text-sm">/ Vehículo</span></span>
-                </div>
-                <div class="bg-[#3C507D]/25 rounded-b-2xl p-4 backdrop-blur">
-                    <div class="grid grid-cols-2 gap-4">
-                        <button type="button" class="vehicle-btn selected p-6 bg-[#3C507D]/60 hover:bg-[#4a6291] rounded-2xl text-center font-bold text-xl tap-highlight" data-type="sedan">
-                            🚙<br><span class="text-base">Sedan</span>
-                        </button>
-                        <button type="button" class="vehicle-btn p-6 bg-[#3C507D]/60 hover:bg-[#4a6291] rounded-2xl text-center font-bold text-xl tap-highlight" data-type="suv">
-                            🚐<br><span class="text-base">SUV / Van</span>
-                        </button>
-                    </div>
-                </div>
-                <input type="hidden" id="vehicle_type" name="vehicle_type" value="sedan" required>
+        <!-- VEHICLE -->
+        <div class="section-card p-5">
+            <div class="section-label">Vehicle Type / Tipo de Vehículo</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <button type="button" class="vehicle-btn selected" data-type="sedan">
+                    <div style="font-size:28px; margin-bottom:6px;">🚙</div>
+                    <div style="font-weight:700; font-size:15px;">Sedan</div>
+                </button>
+                <button type="button" class="vehicle-btn" data-type="suv">
+                    <div style="font-size:28px; margin-bottom:6px;">🚐</div>
+                    <div style="font-weight:700; font-size:15px;">SUV / Van</div>
+                </button>
             </div>
+            <input type="hidden" id="vehicle_type" name="vehicle_type" value="sedan">
+        </div>
 
-            <!-- STEP 3: Member # or Card -->
-            <div>
-                <div class="bg-gradient-to-r from-green-600 to-green-700 px-5 py-3 rounded-t-2xl font-bold text-lg flex items-center gap-2 mb-1">
-                    <span>💳</span>
-                    <span>Payment <span class="font-normal text-green-200 text-sm">/ Pago</span></span>
-                </div>
-                <div class="bg-[#3C507D]/25 rounded-b-2xl p-4 backdrop-blur space-y-4">
-                    <div class="grid grid-cols-2 gap-3">
-                        <button type="button" id="btn-member" class="payment-btn p-5 bg-[#3C507D]/60 hover:bg-[#4a6291] rounded-xl text-center transition font-bold tap-highlight">
-                            <div class="text-3xl mb-1">👤</div>
-                            <div>Member #</div>
-                            <div class="text-xs font-normal text-green-200">Número de Socio</div>
-                        </button>
-                        <button type="button" id="btn-card" class="payment-btn selected p-5 bg-[#3C507D]/60 hover:bg-[#4a6291] rounded-xl text-center transition font-bold tap-highlight">
-                            <div class="text-3xl mb-1">💳</div>
-                            <div>Card / Cash</div>
-                            <div class="text-xs font-normal text-green-200">Tarjeta / Efectivo</div>
-                        </button>
-                    </div>
-
-                    <!-- Member Input -->
-                    <div id="member-input" class="hidden">
-                        <label class="block text-sm text-[#D9CBC2]/80 mb-1">Member Number / Número de Socio</label>
-                        <input type="text" id="member_ref_input" placeholder="e.g. 453"
-                               class="w-full bg-[#1a2f5c] border border-[#3C507D]/60 rounded-lg px-4 py-3 text-white text-xl font-bold placeholder-[#D9CBC2]/40 focus:outline-none focus:border-green-500"
-                               autocomplete="off" inputmode="numeric">
-                        <input type="hidden" id="member_pk" name="member_id" value="">
-                        <input type="hidden" id="member_ref_text" name="member_ref_text" value="">
-                        <div id="member-lookup" class="mt-2 text-sm"></div>
-                    </div>
-                </div>
+        <!-- PAYMENT TYPE -->
+        <div class="section-card p-5">
+            <div class="section-label">Payment / Pago</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px;">
+                <button type="button" class="pay-btn" id="btn-member">
+                    <div style="font-size:24px; margin-bottom:4px;">👤</div>
+                    <div style="font-weight:700; font-size:14px;">Member #</div>
+                    <div style="font-size:11px; color:rgba(255,255,255,0.4); margin-top:2px;">Número de Socio</div>
+                </button>
+                <button type="button" class="pay-btn selected" id="btn-card">
+                    <div style="font-size:24px; margin-bottom:4px;">💳</div>
+                    <div style="font-weight:700; font-size:14px;">Card / Cash</div>
+                    <div style="font-size:11px; color:rgba(255,255,255,0.4); margin-top:2px;">Tarjeta / Efectivo</div>
+                </button>
             </div>
-
-            <!-- STEP 4: Customer Info -->
-            <div>
-                <div class="bg-gradient-to-r from-orange-600 to-orange-700 px-5 py-3 rounded-t-2xl font-bold text-lg flex items-center gap-2 mb-1">
-                    <span>📝</span>
-                    <span>Customer Info <span class="font-normal text-orange-200 text-sm">/ Información del Cliente</span></span>
-                </div>
-                <div class="bg-[#3C507D]/25 rounded-b-2xl p-4 backdrop-blur space-y-3">
-                    <div>
-                        <label class="block text-sm text-[#D9CBC2]/80 mb-1">Name / Nombre</label>
-                        <input type="text" name="customer_name" placeholder="Customer name / Nombre del cliente"
-                               class="w-full bg-[#1a2f5c] border border-[#3C507D]/60 rounded-lg px-4 py-3 text-white placeholder-[#D9CBC2]/40 focus:outline-none focus:border-orange-500">
-                    </div>
-                    <div>
-                        <label class="block text-sm text-[#D9CBC2]/80 mb-1">
-                            Phone / Teléfono
-                            <span class="text-[#D9CBC2]/50 font-normal ml-1">(for text when ready / para aviso por texto)</span>
-                        </label>
-                        <input type="tel" name="customer_phone" placeholder="(310) 555-0000" inputmode="tel"
-                               class="w-full bg-[#1a2f5c] border border-[#3C507D]/60 rounded-lg px-4 py-3 text-white placeholder-[#D9CBC2]/40 focus:outline-none focus:border-orange-500">
-                    </div>
-                    <div>
-                        <label class="flex items-center gap-3 cursor-pointer mt-1">
-                            <input type="checkbox" name="sms_opt_in" value="1" class="w-5 h-5 rounded accent-orange-500">
-                            <span class="text-sm text-[#D9CBC2]/80">Text me when car is ready / Avísenme por texto cuando esté listo</span>
-                        </label>
-                    </div>
-                </div>
+            <div id="member-input" class="hidden">
+                <input type="text" id="member_ref_input" placeholder="Member # (e.g. 453)" inputmode="numeric" autocomplete="off">
+                <input type="hidden" id="member_pk" name="member_id" value="">
+                <input type="hidden" id="member_ref_text" name="member_ref_text" value="">
+                <div id="member-lookup" style="margin-top:8px; font-size:14px; font-weight:600;"></div>
             </div>
+        </div>
 
-            <!-- STEP 5: Activity (auto-sets pickup time) -->
-            <div>
-                <div class="bg-gradient-to-r from-teal-600 to-teal-700 px-5 py-3 rounded-t-2xl font-bold text-lg flex items-center gap-2 mb-1">
-                    <span>⛳</span>
-                    <span>Activity <span class="font-normal text-teal-200 text-sm">/ Actividad (optional)</span></span>
-                </div>
-                <div class="bg-[#3C507D]/25 rounded-b-2xl p-4 backdrop-blur">
-                    <div class="grid grid-cols-3 gap-2 mb-2">
-                        <button type="button" class="activity-btn p-3 bg-[#3C507D]/60 hover:bg-[#4a6291] rounded-xl text-center font-bold tap-highlight border-2 border-transparent" data-hours="2">
-                            <div class="text-xl">⛳</div>
-                            <div class="text-xs mt-1">9 Holes</div>
-                            <div class="text-xs text-teal-300">~2 hrs</div>
-                        </button>
-                        <button type="button" class="activity-btn p-3 bg-[#3C507D]/60 hover:bg-[#4a6291] rounded-xl text-center font-bold tap-highlight border-2 border-transparent" data-hours="4">
-                            <div class="text-xl">⛳⛳</div>
-                            <div class="text-xs mt-1">18 Holes</div>
-                            <div class="text-xs text-teal-300">~4 hrs</div>
-                        </button>
-                        <button type="button" class="activity-btn p-3 bg-[#3C507D]/60 hover:bg-[#4a6291] rounded-xl text-center font-bold tap-highlight border-2 border-transparent" data-hours="1.5">
-                            <div class="text-xl">🎾</div>
-                            <div class="text-xs mt-1">Tennis</div>
-                            <div class="text-xs text-teal-300">~1.5 hrs</div>
-                        </button>
-                        <button type="button" class="activity-btn p-3 bg-[#3C507D]/60 hover:bg-[#4a6291] rounded-xl text-center font-bold tap-highlight border-2 border-transparent" data-hours="1">
-                            <div class="text-xl">💪</div>
-                            <div class="text-xs mt-1">Gym</div>
-                            <div class="text-xs text-teal-300">~1 hr</div>
-                        </button>
-                        <button type="button" class="activity-btn p-3 bg-[#3C507D]/60 hover:bg-[#4a6291] rounded-xl text-center font-bold tap-highlight border-2 border-transparent" data-hours="6">
-                            <div class="text-xl">☀️</div>
-                            <div class="text-xs mt-1">All Day</div>
-                            <div class="text-xs text-teal-300">~6 hrs</div>
-                        </button>
-                        <button type="button" class="activity-btn p-3 bg-[#3C507D]/60 hover:bg-[#4a6291] rounded-xl text-center font-bold tap-highlight border-2 border-transparent" data-hours="0">
-                            <div class="text-xl">❌</div>
-                            <div class="text-xs mt-1">None</div>
-                            <div class="text-xs text-teal-300">clear</div>
-                        </button>
-                    </div>
-                    <div id="activity-result" class="text-center text-sm text-teal-300 font-bold hidden">
-                        ⏰ Due back by: <span id="activity-time"></span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- STEP 6: Tip + Pickup Time -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- CUSTOMER INFO -->
+        <div class="section-card p-5">
+            <div class="section-label">Customer Info / Cliente</div>
+            <div class="space-y-3">
                 <div>
-                    <div class="bg-gradient-to-r from-yellow-600 to-yellow-700 px-5 py-3 rounded-t-2xl font-bold text-lg flex items-center gap-2 mb-1">
-                        <span>💰</span>
-                        <span>Tip <span class="font-normal text-yellow-200 text-sm">/ Propina</span></span>
-                    </div>
-                    <div class="bg-[#3C507D]/25 rounded-b-2xl p-4 backdrop-blur">
-                        <div class="grid grid-cols-4 gap-2 mb-3">
-                            <button type="button" class="tip-btn py-2 rounded-lg bg-[#3C507D]/60 hover:bg-[#4a6291] text-sm font-bold tap-highlight" data-tip="0">No tip</button>
-                            <button type="button" class="tip-btn py-2 rounded-lg bg-[#3C507D]/60 hover:bg-[#4a6291] text-sm font-bold tap-highlight" data-tip="5">$5</button>
-                            <button type="button" class="tip-btn py-2 rounded-lg bg-[#3C507D]/60 hover:bg-[#4a6291] text-sm font-bold tap-highlight" data-tip="10">$10</button>
-                            <button type="button" class="tip-btn py-2 rounded-lg bg-[#3C507D]/60 hover:bg-[#4a6291] text-sm font-bold tap-highlight" data-tip="20">$20</button>
-                        </div>
-                        <input type="number" name="tip_amount" id="tip_amount" value="0" min="0" step="1"
-                               placeholder="Or enter amount"
-                               class="w-full bg-[#1a2f5c] border border-[#3C507D]/60 rounded-lg px-4 py-2 text-white placeholder-[#D9CBC2]/40 focus:outline-none focus:border-yellow-500 text-center text-lg font-bold">
-                    </div>
+                    <div style="font-size:12px; color:rgba(255,255,255,0.4); margin-bottom:6px; font-weight:500;">Name / Nombre</div>
+                    <input type="text" name="customer_name" placeholder="Customer name">
                 </div>
-
                 <div>
-                    <div class="bg-gradient-to-r from-purple-600 to-purple-700 px-5 py-3 rounded-t-2xl font-bold text-lg flex items-center gap-2 mb-1">
-                        <span>⏰</span>
-                        <span>Pickup <span class="font-normal text-purple-200 text-sm">/ Hora de Recogida</span></span>
-                    </div>
-                    <div class="bg-[#3C507D]/25 rounded-b-2xl p-4 backdrop-blur">
-                        <input type="time" name="pickup_time" id="pickup_time_input"
-                               class="w-full bg-[#1a2f5c] border border-[#3C507D]/60 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-purple-500 text-lg">
-                        <div class="text-xs text-[#D9CBC2]/50 mt-2">Optional / Opcional</div>
-                    </div>
+                    <div style="font-size:12px; color:rgba(255,255,255,0.4); margin-bottom:6px; font-weight:500;">Phone / Teléfono (for text when ready)</div>
+                    <input type="tel" name="customer_phone" placeholder="(310) 555-0000" inputmode="tel">
                 </div>
+                <label style="display:flex; align-items:center; gap:10px; cursor:pointer; padding:4px 0;">
+                    <input type="checkbox" name="sms_opt_in" value="1" style="width:18px; height:18px; accent-color:#E0C58F;">
+                    <span style="font-size:13px; color:rgba(255,255,255,0.6);">Text me when car is ready / Avísenme cuando esté listo</span>
+                </label>
             </div>
+        </div>
 
-            <!-- Price Summary -->
-            <div class="bg-gradient-to-r from-[#3C507D]/60 to-[#3C507D]/80 rounded-2xl p-5">
-                <div class="flex items-baseline justify-between mb-2">
-                    <span class="text-[#F5F0E9]/80 text-lg font-medium">Total / Total:</span>
-                    <span class="text-5xl font-black text-green-400" id="price-display">$0</span>
-                </div>
-                <div class="text-[#D9CBC2]/70 text-sm space-y-1">
-                    <div id="service-display">Select a service / Seleccione un servicio</div>
-                    <div id="vehicle-display"></div>
-                    <div id="tip-display" class="text-yellow-400"></div>
-                    <div id="addons-display" class="text-purple-300"></div>
-                </div>
+        <!-- ACTIVITY -->
+        <div class="section-card p-5">
+            <div class="section-label">Activity / Actividad <span style="font-weight:400; text-transform:none; font-size:10px; color:rgba(255,255,255,0.3); letter-spacing:0;">(auto-sets pickup time)</span></div>
+            <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px;">
+                <button type="button" class="activity-btn" data-hours="2">
+                    <div style="font-size:22px;">⛳</div>
+                    <div style="font-size:11px; font-weight:700; margin-top:4px;">9 Holes</div>
+                    <div style="font-size:10px; color:rgba(255,255,255,0.35);">~2 hrs</div>
+                </button>
+                <button type="button" class="activity-btn" data-hours="4">
+                    <div style="font-size:22px;">⛳⛳</div>
+                    <div style="font-size:11px; font-weight:700; margin-top:4px;">18 Holes</div>
+                    <div style="font-size:10px; color:rgba(255,255,255,0.35);">~4 hrs</div>
+                </button>
+                <button type="button" class="activity-btn" data-hours="1.5">
+                    <div style="font-size:22px;">🎾</div>
+                    <div style="font-size:11px; font-weight:700; margin-top:4px;">Tennis</div>
+                    <div style="font-size:10px; color:rgba(255,255,255,0.35);">~1.5 hrs</div>
+                </button>
+                <button type="button" class="activity-btn" data-hours="1">
+                    <div style="font-size:22px;">💪</div>
+                    <div style="font-size:11px; font-weight:700; margin-top:4px;">Gym</div>
+                    <div style="font-size:10px; color:rgba(255,255,255,0.35);">~1 hr</div>
+                </button>
+                <button type="button" class="activity-btn" data-hours="6">
+                    <div style="font-size:22px;">☀️</div>
+                    <div style="font-size:11px; font-weight:700; margin-top:4px;">All Day</div>
+                    <div style="font-size:10px; color:rgba(255,255,255,0.35);">~6 hrs</div>
+                </button>
+                <button type="button" class="activity-btn" data-hours="0">
+                    <div style="font-size:22px; color:rgba(255,255,255,0.3);">✕</div>
+                    <div style="font-size:11px; font-weight:700; margin-top:4px; color:rgba(255,255,255,0.4);">None</div>
+                    <div style="font-size:10px; color:rgba(255,255,255,0.2);">clear</div>
+                </button>
             </div>
+            <div id="activity-result" class="hidden" style="margin-top:12px; text-align:center; font-size:14px; font-weight:700; color:#60a5fa;">
+                ⏰ Due back by: <span id="activity-time"></span>
+            </div>
+            <input type="time" name="pickup_time" id="pickup_time_input" class="hidden">
+        </div>
 
-            <!-- Submit -->
-            <button type="submit" id="submit-btn"
-                    class="w-full bg-gradient-to-r from-[#E0C58F] to-[#c9a86f] hover:from-[#ecd4a3] hover:to-[#d4b378] text-[#112250] font-black py-5 px-6 rounded-2xl text-2xl transition transform hover:scale-105 tap-highlight">
-                ✅ CREATE TICKET / CREAR TICKET
-            </button>
+        <!-- TIP -->
+        <div class="section-card p-5">
+            <div class="section-label">Tip / Propina</div>
+            <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:12px;">
+                <button type="button" class="tip-preset" data-tip="0">None</button>
+                <button type="button" class="tip-preset" data-tip="5">$5</button>
+                <button type="button" class="tip-preset" data-tip="10">$10</button>
+                <button type="button" class="tip-preset" data-tip="20">$20</button>
+            </div>
+            <input type="number" name="tip_amount" id="tip_amount" value="0" min="0" step="1" placeholder="Or enter amount / O ingrese cantidad">
+        </div>
 
-        </form>
+        <!-- PRICE SUMMARY -->
+        <div class="price-bar">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+                <div style="font-size:14px; font-weight:600; color:rgba(255,255,255,0.6);">Total</div>
+                <div style="font-size:48px; font-weight:900; color:#E0C58F; line-height:1;" id="price-display">$0</div>
+            </div>
+            <div style="font-size:13px; color:rgba(255,255,255,0.4); line-height:1.6;">
+                <div id="service-display">Select a service</div>
+                <div id="vehicle-display"></div>
+                <div id="addons-display" style="color:#a78bfa;"></div>
+                <div id="tip-display" style="color:#E0C58F;"></div>
+            </div>
+        </div>
+
+        <!-- SUBMIT -->
+        <button type="submit" class="submit-btn" id="submit-btn">
+            ✅ &nbsp;CREATE TICKET / CREAR TICKET
+        </button>
+
+        <div id="addon-inputs"></div>
+    </form>
     </div>
 
     <script>
-    let services = [];
-    let selectedService = null;
-    let selectedVehicleType = 'sedan';
-    let selectedPaymentMethod = 'card';
-    let selectedAddons = new Set();
-    let tipAmount = 0;
+    let services = [], selectedService = null, selectedVehicleType = 'sedan';
+    let selectedPaymentMethod = 'card', selectedAddons = new Set(), tipAmount = 0;
 
-    const SERVICE_EMOJI = {
-        'Exterior Wash Only': '💦',
-        'Super Wash': '🧼',
-        'Interior Detail Only': '🪣',
-        'Deluxe Polish': '✨',
-        'Executive Detail': '👑',
-        'Vacuum Only': '🧹',
-        'Seat/Floor Shampoo': '🪑',
-        'Wax + Clay': '🪣',
-        'Small Scratch Removal': '🔧',
-        'Accident Clean Up': '🚨',
-        'Dog Hair Removal': '🐕',
+    const SERVICE_META = {
+        'Exterior Wash Only': { emoji: '🫧', desc: 'Exterior Hand Wash' },
+        'Super Wash':         { emoji: '🫧', desc: 'Complete Basic Wash + Interior' },
+        'Deluxe Polish':      { emoji: '✨', desc: 'Premium Wash + hand wax and polish' },
+        'Deluxe Wash':        { emoji: '✨', desc: 'Premium Wash + hand wax and polish' },
+        'Executive Detail':   { emoji: '👑', desc: 'Complete Interior & Exterior Detail' },
     };
+    const ADDON_ONLY = ['Interior Detail Only', 'interior-detail'];
 
     function getEmoji(name) {
-        for (const [k, v] of Object.entries(SERVICE_EMOJI)) {
-            if (name.includes(k.split(' ')[0])) return v;
-        }
-        return '🛁';
+        const m = SERVICE_META[name];
+        if (m) return m.emoji;
+        const map = {'Vacuum':'🧹','Seat':'🪑','Wax':'🪣','Scratch':'🔧','Accident':'🚨','Dog':'🐕','Interior':'🪣'};
+        for (const [k,v] of Object.entries(map)) if (name.includes(k)) return v;
+        return '✦';
     }
 
     async function loadServices() {
         try {
             const res = await fetch('/api/services');
             services = await res.json();
-        } catch (e) {
+        } catch(e) {
             services = [
-                { id: 1, name: 'Exterior Wash Only', price_sedan: 22, price_suv: 32, duration_minutes: 30, service_type: 'main' },
-                { id: 2, name: 'Super Wash', price_sedan: 38, price_suv: 48, duration_minutes: 45, service_type: 'main' },
-                { id: 3, name: 'Interior Detail Only', price_sedan: 70, price_suv: 85, duration_minutes: 60, service_type: 'main' },
-                { id: 4, name: 'Deluxe Polish', price_sedan: 80, price_suv: 100, duration_minutes: 75, service_type: 'main' },
-                { id: 5, name: 'Executive Detail', price_sedan: 185, price_suv: 210, duration_minutes: 120, service_type: 'main' },
+                {id:1,name:'Exterior Wash Only',price_sedan:22,price_suv:32,service_type:'main',slug:'exterior-wash'},
+                {id:2,name:'Super Wash',price_sedan:38,price_suv:48,service_type:'main',slug:'super-wash'},
+                {id:3,name:'Deluxe Polish',price_sedan:80,price_suv:100,service_type:'main',slug:'deluxe-wash'},
+                {id:4,name:'Executive Detail',price_sedan:185,price_suv:210,service_type:'main',slug:'executive-detail'},
             ];
         }
         renderServices();
         renderAddons();
     }
 
-    const SERVICE_META = {
-        'Exterior Wash Only':   { emoji: '🫧', desc: 'Exterior Hand Wash' },
-        'Super Wash':           { emoji: '🫧', desc: 'Complete Basic Wash + Interior' },
-        'Deluxe Polish':        { emoji: '✨', desc: 'Premium Wash + hand wax and polish' },
-        'Deluxe Wash':          { emoji: '✨', desc: 'Premium Wash + hand wax and polish' },
-        'Executive Detail':     { emoji: '👑', desc: 'Complete Interior & Exterior Detail' },
-    };
-
-    // Interior Detail is add-on only — exclude from main services list
-    const ADDON_ONLY = ['Interior Detail Only', 'interior-detail'];
-
     function renderServices() {
-        const main = services.filter(s =>
-            s.service_type !== 'addon' && !ADDON_ONLY.includes(s.name) && !ADDON_ONLY.includes(s.slug)
-        );
+        const main = services.filter(s => s.service_type !== 'addon' && !ADDON_ONLY.includes(s.name) && !ADDON_ONLY.includes(s.slug));
         document.getElementById('services-container').innerHTML = main.map(s => {
-            const meta = SERVICE_META[s.name] || { emoji: '🚗', desc: '' };
-            return `
-            <button type="button" class="service-btn bg-[#3C507D]/60 hover:bg-[#4a6291] rounded-2xl p-4 text-left transition tap-highlight"
-                    onclick="selectService(${s.id}, this)">
-                <div class="text-2xl mb-1">${meta.emoji}</div>
-                <div class="font-bold text-sm text-white leading-tight">${s.name}</div>
-                <div class="text-xs text-[#D9CBC2]/60 mt-1">${meta.desc}</div>
-                <div class="text-sm text-yellow-300 font-black mt-2">
-                    $${parseFloat(s.price_sedan).toFixed(0)} <span class="text-xs font-normal text-[#D9CBC2]/50">sedan</span>
+            const meta = SERVICE_META[s.name] || {emoji:'🚗', desc:''};
+            return `<button type="button" class="service-btn" onclick="selectService(${s.id}, this)">
+                <div style="font-size:24px; margin-bottom:6px;">${meta.emoji}</div>
+                <div style="font-weight:700; font-size:14px; color:white; line-height:1.2;">${s.name}</div>
+                <div style="font-size:11px; color:rgba(255,255,255,0.4); margin-top:4px;">${meta.desc}</div>
+                <div style="font-size:15px; font-weight:800; color:#E0C58F; margin-top:10px;">
+                    $${parseFloat(s.price_sedan).toFixed(0)} <span style="font-size:11px; font-weight:400; color:rgba(255,255,255,0.3);">sedan</span>
                     &nbsp;·&nbsp;
-                    $${parseFloat(s.price_suv).toFixed(0)} <span class="text-xs font-normal text-[#D9CBC2]/50">SUV</span>
+                    $${parseFloat(s.price_suv).toFixed(0)} <span style="font-size:11px; font-weight:400; color:rgba(255,255,255,0.3);">SUV</span>
                 </div>
             </button>`;
         }).join('');
     }
 
     function renderAddons() {
-        // Add-ons = services marked addon + Interior Detail (can combine with Exterior Wash)
         const addons = services.filter(s => s.service_type === 'addon');
-        const interiorDetail = services.find(s => s.slug === 'interior-detail' || s.name === 'Interior Detail Only');
-        const allAddons = interiorDetail ? [interiorDetail, ...addons] : addons;
-
-        if (!allAddons.length) {
-            document.getElementById('addons-list').innerHTML = '<div class="col-span-2 text-xs text-[#D9CBC2]/30 text-center py-2">No add-ons available</div>';
-            return;
-        }
-        document.getElementById('addons-list').innerHTML = allAddons.map(s => {
-            const hasVehiclePrice = parseFloat(s.price_suv) !== parseFloat(s.price_sedan);
-            const priceLabel = hasVehiclePrice
-                ? `+$${parseFloat(s.price_sedan).toFixed(0)} sedan · $${parseFloat(s.price_suv).toFixed(0)} SUV`
+        const interior = services.find(s => ADDON_ONLY.includes(s.name) || ADDON_ONLY.includes(s.slug));
+        const all = interior ? [interior, ...addons] : addons;
+        if (!all.length) { document.getElementById('addons-list').innerHTML = '<div style="grid-column:span 2;text-align:center;color:rgba(255,255,255,0.2);font-size:13px;padding:12px;">None available</div>'; return; }
+        document.getElementById('addons-list').innerHTML = all.map(s => {
+            const diff = parseFloat(s.price_suv) !== parseFloat(s.price_sedan);
+            const priceStr = diff
+                ? `+$${parseFloat(s.price_sedan).toFixed(0)} / $${parseFloat(s.price_suv).toFixed(0)}`
                 : `+$${parseFloat(s.price_sedan).toFixed(0)}`;
-            return `
-            <button type="button" class="addon-btn text-left p-3 bg-[#3C507D]/40 hover:bg-[#4a6291] rounded-xl transition tap-highlight border-2 border-transparent"
-                    data-addon-id="${s.id}" data-price-sedan="${s.price_sedan}" data-price-suv="${s.price_suv}"
-                    onclick="toggleAddon(${s.id}, this)">
-                <div class="text-sm font-bold text-white">${getEmoji(s.name)} ${s.name}</div>
-                <div class="text-xs text-yellow-300 font-bold mt-0.5">${priceLabel}</div>
+            return `<button type="button" class="addon-btn" data-addon-id="${s.id}" data-price-sedan="${s.price_sedan}" data-price-suv="${s.price_suv}" onclick="toggleAddon(${s.id},this)">
+                <div style="font-size:13px; font-weight:700; color:white;">${getEmoji(s.name)} ${s.name}</div>
+                <div style="font-size:12px; font-weight:700; color:#34d399; margin-top:3px;">${priceStr}</div>
             </button>`;
         }).join('');
-
-        const form = document.querySelector('form');
-        if (!document.getElementById('addon-inputs')) {
-            const addonInputs = document.createElement('div');
-            addonInputs.id = 'addon-inputs';
-            form.appendChild(addonInputs);
-        }
     }
 
     function selectService(id, el) {
-        const svc = services.find(s => s.id === id);
-        if (!svc) return;
-        selectedService = svc;
+        selectedService = services.find(s => s.id === id);
         document.getElementById('service_id').value = id;
         document.querySelectorAll('.service-btn').forEach(b => b.classList.remove('selected'));
         el.classList.add('selected');
-        updatePrice();
-        updateSummary();
+        document.getElementById('service-error').classList.add('hidden');
+        updatePrice(); updateSummary();
     }
 
     function toggleAddon(id, el) {
-        if (selectedAddons.has(id)) {
-            selectedAddons.delete(id);
-            el.classList.remove('border-yellow-400', 'bg-yellow-900/30');
-            el.classList.add('border-transparent');
-        } else {
-            selectedAddons.add(id);
-            el.classList.remove('border-transparent');
-            el.classList.add('border-yellow-400', 'bg-yellow-900/30');
-        }
-        const container = document.getElementById('addon-inputs');
-        if (container) {
-            container.innerHTML = [...selectedAddons].map(aid =>
-                `<input type="hidden" name="addon_ids" value="${aid}">`
-            ).join('');
-        }
-        updatePrice();
-        updateSummary();
+        if (selectedAddons.has(id)) { selectedAddons.delete(id); el.classList.remove('selected'); }
+        else { selectedAddons.add(id); el.classList.add('selected'); }
+        document.getElementById('addon-inputs').innerHTML = [...selectedAddons].map(aid => `<input type="hidden" name="addon_ids" value="${aid}">`).join('');
+        updatePrice(); updateSummary();
     }
 
-    // Vehicle selection
-    document.querySelectorAll('.vehicle-btn').forEach(btn => {
-        btn.addEventListener('click', e => {
-            e.preventDefault();
-            selectedVehicleType = btn.dataset.type;
-            document.getElementById('vehicle_type').value = selectedVehicleType;
-            document.querySelectorAll('.vehicle-btn').forEach(b => b.classList.remove('selected'));
-            btn.classList.add('selected');
-            updatePrice();
-            updateSummary();
-        });
-    });
-
-    // Payment toggle
-    document.getElementById('btn-member').addEventListener('click', e => {
+    document.querySelectorAll('.vehicle-btn').forEach(btn => btn.addEventListener('click', e => {
         e.preventDefault();
-        selectedPaymentMethod = 'member';
+        selectedVehicleType = btn.dataset.type;
+        document.getElementById('vehicle_type').value = selectedVehicleType;
+        document.querySelectorAll('.vehicle-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        updatePrice(); updateSummary();
+    }));
+
+    document.getElementById('btn-member').addEventListener('click', e => {
+        e.preventDefault(); selectedPaymentMethod = 'member';
         document.getElementById('member-input').classList.remove('hidden');
         document.getElementById('btn-member').classList.add('selected');
         document.getElementById('btn-card').classList.remove('selected');
     });
     document.getElementById('btn-card').addEventListener('click', e => {
-        e.preventDefault();
-        selectedPaymentMethod = 'card';
+        e.preventDefault(); selectedPaymentMethod = 'card';
         document.getElementById('member-input').classList.add('hidden');
         document.getElementById('member_ref_input').value = '';
         document.getElementById('member_pk').value = '';
+        document.getElementById('member_ref_text').value = '';
         document.getElementById('member-lookup').innerHTML = '';
         document.getElementById('btn-card').classList.add('selected');
         document.getElementById('btn-member').classList.remove('selected');
     });
 
-    // Member lookup — always stores the typed ref so backend can auto-create if needed
     document.getElementById('member_ref_input')?.addEventListener('input', async e => {
         const val = e.target.value.trim();
         const pkField = document.getElementById('member_pk');
         const refField = document.getElementById('member_ref_text');
         const lookup = document.getElementById('member-lookup');
-        if (!val) {
-            pkField.value = ''; refField.value = ''; lookup.innerHTML = '';
-            return;
-        }
-        // Always store the raw typed number — backend will create member if not found
+        if (!val) { pkField.value = ''; refField.value = ''; lookup.innerHTML = ''; return; }
         refField.value = val;
-
         const res = await fetch(`/lookup-member?ref=${encodeURIComponent(val)}`);
         const data = await res.json();
         if (data.found) {
-            lookup.innerHTML = `<div class="text-green-400 font-bold">✓ ${data.member.full_name} (Member #${data.member.member_ref})</div>`;
+            lookup.innerHTML = `<span style="color:#34d399;">✓ ${data.member.full_name} — Member #${data.member.member_ref}</span>`;
             pkField.value = data.member.id;
             const nameField = document.querySelector('input[name="customer_name"]');
             if (nameField && !nameField.value) nameField.value = data.member.full_name;
             const phoneField = document.querySelector('input[name="customer_phone"]');
             if (phoneField && !phoneField.value && data.member.phone) phoneField.value = data.member.phone;
         } else {
-            // Not in DB yet — will be auto-created on submit
-            lookup.innerHTML = `<div class="text-yellow-400 font-bold">⚡ New member #${val} — will be added automatically</div>`;
+            lookup.innerHTML = `<span style="color:#fbbf24;">⚡ New member #${val} — will be added</span>`;
             pkField.value = '';
         }
     });
 
-    // Tip buttons
-    document.querySelectorAll('.tip-btn').forEach(btn => {
-        btn.addEventListener('click', e => {
-            e.preventDefault();
-            tipAmount = parseInt(btn.dataset.tip);
-            document.getElementById('tip_amount').value = tipAmount;
-            document.querySelectorAll('.tip-btn').forEach(b => b.classList.remove('bg-yellow-600', 'text-white'));
-            btn.classList.add('bg-yellow-600', 'text-white');
-            updatePrice();
-            updateSummary();
-        });
-    });
+    document.querySelectorAll('.tip-preset').forEach(btn => btn.addEventListener('click', e => {
+        e.preventDefault();
+        tipAmount = parseInt(btn.dataset.tip);
+        document.getElementById('tip_amount').value = tipAmount;
+        document.querySelectorAll('.tip-preset').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        updatePrice(); updateSummary();
+    }));
     document.getElementById('tip_amount').addEventListener('input', e => {
         tipAmount = parseFloat(e.target.value) || 0;
-        document.querySelectorAll('.tip-btn').forEach(b => b.classList.remove('bg-yellow-600', 'text-white'));
-        updatePrice();
-        updateSummary();
+        document.querySelectorAll('.tip-preset').forEach(b => b.classList.remove('selected'));
+        updatePrice(); updateSummary();
     });
+
+    document.querySelectorAll('.activity-btn').forEach(btn => btn.addEventListener('click', e => {
+        e.preventDefault();
+        const hours = parseFloat(btn.dataset.hours);
+        document.querySelectorAll('.activity-btn').forEach(b => b.classList.remove('selected'));
+        if (hours === 0) {
+            document.getElementById('pickup_time_input').value = '';
+            document.getElementById('activity-result').classList.add('hidden');
+            return;
+        }
+        btn.classList.add('selected');
+        const pickup = new Date(Date.now() + hours * 3600000);
+        const hh = String(pickup.getHours()).padStart(2,'0');
+        const mm = String(pickup.getMinutes()).padStart(2,'0');
+        document.getElementById('pickup_time_input').value = `${hh}:${mm}`;
+        const h12 = pickup.getHours() % 12 || 12;
+        const ampm = pickup.getHours() >= 12 ? 'PM' : 'AM';
+        document.getElementById('activity-time').textContent = `${h12}:${mm} ${ampm}`;
+        document.getElementById('activity-result').classList.remove('hidden');
+    }));
 
     function getAddonTotal() {
         return [...selectedAddons].reduce((sum, id) => {
             const btn = document.querySelector(`.addon-btn[data-addon-id="${id}"]`);
             if (!btn) return sum;
-            const price = selectedVehicleType === 'suv'
-                ? parseFloat(btn.dataset.priceSuv || btn.dataset.priceSedan)
-                : parseFloat(btn.dataset.priceSedan);
-            return sum + (isNaN(price) ? 0 : price);
+            const p = selectedVehicleType === 'suv' ? parseFloat(btn.dataset.priceSuv) : parseFloat(btn.dataset.priceSedan);
+            return sum + (isNaN(p) ? 0 : p);
         }, 0);
     }
 
     function updatePrice() {
         if (!selectedService) { document.getElementById('price-display').textContent = '$0'; return; }
         const base = selectedVehicleType === 'suv' ? parseFloat(selectedService.price_suv) : parseFloat(selectedService.price_sedan);
-        const total = base + getAddonTotal() + tipAmount;
-        document.getElementById('price-display').textContent = `$${total.toFixed(0)}`;
+        document.getElementById('price-display').textContent = `$${(base + getAddonTotal() + tipAmount).toFixed(0)}`;
     }
 
     function updateSummary() {
         if (selectedService) {
             document.getElementById('service-display').textContent = selectedService.name;
-            document.getElementById('vehicle-display').textContent = selectedVehicleType === 'suv' ? '🚐 SUV / Van' : '🚙 Sedan';
+            document.getElementById('vehicle-display').textContent = selectedVehicleType === 'suv' ? '🚐 SUV/Van' : '🚙 Sedan';
         }
-        document.getElementById('tip-display').textContent = tipAmount > 0 ? `💰 Tip: $${tipAmount}` : '';
         const addonNames = [...selectedAddons].map(id => services.find(s => s.id === id)?.name).filter(Boolean);
         document.getElementById('addons-display').textContent = addonNames.length ? '+ ' + addonNames.join(', ') : '';
+        document.getElementById('tip-display').textContent = tipAmount > 0 ? `Tip: $${tipAmount}` : '';
     }
 
-    // Form submit validation
     document.querySelector('form').addEventListener('submit', e => {
         if (!selectedService) {
             e.preventDefault();
             document.getElementById('service-error').classList.remove('hidden');
-            document.querySelector('.service-btn')?.scrollIntoView({ behavior: 'smooth' });
+            document.getElementById('services-container').scrollIntoView({behavior:'smooth'});
             return;
         }
-        document.getElementById('service-error').classList.add('hidden');
-        document.getElementById('submit-btn').textContent = '⏳ Creating...';
+        document.getElementById('submit-btn').textContent = '⏳  Creating...';
         document.getElementById('submit-btn').disabled = true;
-    });
-
-    // Activity picker — auto-sets pickup time
-    document.querySelectorAll('.activity-btn').forEach(btn => {
-        btn.addEventListener('click', e => {
-            e.preventDefault();
-            const hours = parseFloat(btn.dataset.hours);
-            document.querySelectorAll('.activity-btn').forEach(b => b.classList.remove('border-teal-400'));
-
-            if (hours === 0) {
-                document.getElementById('pickup_time_input').value = '';
-                document.getElementById('activity-result').classList.add('hidden');
-                return;
-            }
-
-            btn.classList.add('border-teal-400');
-            const now = new Date();
-            const pickup = new Date(now.getTime() + hours * 60 * 60 * 1000);
-            const hh = String(pickup.getHours()).padStart(2, '0');
-            const mm = String(pickup.getMinutes()).padStart(2, '0');
-            document.getElementById('pickup_time_input').value = `${hh}:${mm}`;
-
-            const ampm = pickup.getHours() >= 12 ? 'PM' : 'AM';
-            const h12 = pickup.getHours() % 12 || 12;
-            document.getElementById('activity-time').textContent = `${h12}:${mm} ${ampm}`;
-            document.getElementById('activity-result').classList.remove('hidden');
-        });
     });
 
     loadServices();
     </script>
-
 </body>
 </html>

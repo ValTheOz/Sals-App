@@ -4,77 +4,77 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Queue — SAL'S</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://web-payments-sdk.squareup.com/sq.js"></script>
     <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+        * { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background: #080f1e; }
         .timer { font-variant-numeric: tabular-nums; }
         .pulse { animation: pulse 2s infinite; }
-        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
-        .tap-highlight { -webkit-tap-highlight-color: transparent; }
-        .glow-amber { box-shadow: 0 0 15px rgba(217, 119, 6, 0.4); }
-        .urgent-glow { box-shadow: 0 0 20px rgba(239, 68, 68, 0.5); }
+        @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+        .col-header { font-size:11px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; padding:0 0 12px 0; display:flex; align-items:center; gap:8px; }
+        .dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+        .ticket-card { background:#0f1d35; border:1px solid rgba(255,255,255,0.06); border-radius:16px; padding:16px; margin-bottom:10px; transition:all 0.2s; }
+        .ticket-card.working { border-color:rgba(251,191,36,0.25); background:#0f1d35; }
+        .ticket-card.urgent { border-color:rgba(248,113,113,0.4); box-shadow:0 0 20px rgba(248,113,113,0.15); }
+        .btn { border:none; border-radius:12px; font-weight:700; font-size:13px; cursor:pointer; padding:10px 14px; transition:all 0.15s; }
+        .btn:active { transform:scale(0.97); }
+        .btn-gold { background:linear-gradient(135deg,#E0C58F,#c9a86f); color:#080f1e; }
+        .btn-blue { background:#1e3a6e; color:#60a5fa; }
+        .btn-red { background:rgba(248,113,113,0.1); color:#f87171; border:1px solid rgba(248,113,113,0.2); }
+        .nav-btn { background:#0f1d35; border:1px solid rgba(255,255,255,0.08); color:rgba(255,255,255,0.7); font-size:13px; font-weight:600; padding:8px 14px; border-radius:10px; text-decoration:none; transition:all 0.15s; }
+        .nav-btn:hover { border-color:rgba(224,197,143,0.3); color:white; }
+        .stat-pill { display:flex; align-items:center; gap:8px; background:#0f1d35; border:1px solid rgba(255,255,255,0.06); padding:8px 14px; border-radius:50px; font-size:13px; font-weight:700; }
     </style>
 </head>
-<body class="bg-gradient-to-br from-[#0d1a3d] via-[#112250] to-[#0d1a3d] text-white min-h-screen p-4 md:p-6">
+<body class="text-white min-h-screen">
 
     <!-- Header -->
-    <div class="mb-6">
-        <div class="flex items-center justify-between mb-3">
-            <h1 class="text-3xl md:text-4xl font-black text-white">SAL'S QUEUE</h1>
-            <div class="flex gap-2">
-                <a href="/today" class="bg-[#3C507D]/40 hover:bg-[#4a6291] text-white font-bold py-2 px-4 rounded-xl text-sm transition tap-highlight">📊 Today</a>
-                <a href="/tv" target="_blank" class="bg-[#3C507D]/40 hover:bg-[#4a6291] text-white font-bold py-2 px-4 rounded-xl text-sm transition tap-highlight">📺 TV</a>
-                <a href="/members" class="bg-[#3C507D]/40 hover:bg-[#4a6291] text-white font-bold py-2 px-4 rounded-xl text-sm transition tap-highlight">👤 Members</a>
-                <a href="/new" class="bg-gradient-to-r from-[#E0C58F] to-[#c9a86f] hover:from-[#ecd4a3] hover:to-[#d4b378] text-[#112250] font-bold py-2 px-5 rounded-xl text-sm transition transform hover:scale-105 tap-highlight">➕ NEW</a>
+    <div style="background:#080f1e; border-bottom:1px solid rgba(255,255,255,0.06); padding:14px 20px; position:sticky; top:0; z-index:50;">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; max-width:1400px; margin-left:auto; margin-right:auto;">
+            <div>
+                <div style="font-size:22px; font-weight:900; letter-spacing:-0.02em;">SAL'S <span style="color:#E0C58F;">DETAILED SHINE</span></div>
+                <div style="font-size:11px; color:rgba(255,255,255,0.3); margin-top:1px; letter-spacing:0.05em;">BRENTWOOD COUNTRY CLUB</div>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center;">
+                <a href="/today" class="nav-btn">📊 Today</a>
+                <a href="/tv" target="_blank" class="nav-btn">📺 TV</a>
+                <a href="/members" class="nav-btn">👤 Members</a>
+                <a href="/new" style="background:linear-gradient(135deg,#E0C58F,#c9a86f); color:#080f1e; font-size:14px; font-weight:800; padding:10px 20px; border-radius:12px; text-decoration:none; letter-spacing:0.01em;">+ NEW TICKET</a>
             </div>
         </div>
-        <div class="flex items-center gap-4 flex-wrap">
-            <div class="flex items-center gap-2 bg-blue-500/20 border border-blue-400/50 px-4 py-2 rounded-full">
-                <div class="w-2 h-2 rounded-full bg-blue-400 pulse"></div>
-                <span class="text-sm font-bold">⏳ <span id="count-waiting">0</span> Waiting</span>
-            </div>
-            <div class="flex items-center gap-2 bg-amber-500/20 border border-amber-400/50 px-4 py-2 rounded-full">
-                <div class="w-2 h-2 rounded-full bg-amber-400 pulse"></div>
-                <span class="text-sm font-bold">🔄 <span id="count-working">0</span> Working</span>
-            </div>
-            <div class="flex items-center gap-2 bg-green-500/20 border border-green-400/50 px-4 py-2 rounded-full">
-                <div class="w-2 h-2 rounded-full bg-green-400"></div>
-                <span class="text-sm font-bold">✅ <span id="count-done">0</span> Done</span>
-            </div>
+        <div style="display:flex; gap:10px; max-width:1400px; margin:0 auto;">
+            <div class="stat-pill"><div class="dot pulse" style="background:#60a5fa;"></div><span id="count-waiting">0</span> Waiting</div>
+            <div class="stat-pill"><div class="dot pulse" style="background:#fbbf24;"></div><span id="count-working">0</span> Working</div>
+            <div class="stat-pill"><div class="dot" style="background:#34d399;"></div><span id="count-done">0</span> Done Today</div>
         </div>
     </div>
 
     <!-- Main Grid -->
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 auto-rows-max">
+    <div style="max-width:1400px; margin:0 auto; padding:20px; display:grid; grid-template-columns:1fr 1fr 1fr; gap:20px; align-items:start;">
 
         <!-- WAITING -->
         <div>
-            <div class="bg-gradient-to-r from-blue-600 to-blue-700 px-6 py-4 rounded-t-2xl font-bold text-lg flex items-center gap-2 mb-2">
-                <span class="text-2xl">⏳</span> Waiting
-            </div>
-            <div id="section-waiting" class="space-y-3 bg-[#3C507D]/25 rounded-b-2xl p-4 min-h-[200px] backdrop-blur">
-                <div class="text-center text-[#D9CBC2]/70 py-8 text-sm">No cars waiting</div>
+            <div class="col-header"><div class="dot pulse" style="background:#60a5fa;"></div><span style="color:#60a5fa;">Waiting</span></div>
+            <div id="section-waiting">
+                <div style="text-align:center; color:rgba(255,255,255,0.2); padding:40px 0; font-size:14px;">No cars waiting</div>
             </div>
         </div>
 
         <!-- WORKING -->
         <div>
-            <div class="bg-gradient-to-r from-amber-600 to-amber-700 px-6 py-4 rounded-t-2xl font-bold text-lg flex items-center gap-2 mb-2">
-                <span class="text-2xl">🔄</span> Working
-            </div>
-            <div id="section-working" class="space-y-3 bg-[#3C507D]/25 rounded-b-2xl p-4 min-h-[200px] backdrop-blur">
-                <div class="text-center text-[#D9CBC2]/70 py-8 text-sm">No cars working</div>
+            <div class="col-header"><div class="dot pulse" style="background:#fbbf24;"></div><span style="color:#fbbf24;">In Progress</span></div>
+            <div id="section-working">
+                <div style="text-align:center; color:rgba(255,255,255,0.2); padding:40px 0; font-size:14px;">No cars in progress</div>
             </div>
         </div>
 
         <!-- DONE -->
         <div>
-            <div class="bg-gradient-to-r from-green-600 to-green-700 px-6 py-4 rounded-t-2xl font-bold text-lg flex items-center gap-2 mb-2">
-                <span class="text-2xl">✅</span> Done
-            </div>
-            <div id="section-done" class="space-y-3 bg-[#3C507D]/25 rounded-b-2xl p-4 min-h-[200px] overflow-y-auto max-h-[600px] backdrop-blur">
-                <div class="text-center text-[#D9CBC2]/70 py-8 text-sm">No completed cars</div>
+            <div class="col-header"><div class="dot" style="background:#34d399;"></div><span style="color:#34d399;">Completed Today</span></div>
+            <div id="section-done" style="max-height:75vh; overflow-y:auto;">
+                <div style="text-align:center; color:rgba(255,255,255,0.2); padding:40px 0; font-size:14px;">No completed cars</div>
             </div>
         </div>
 
@@ -166,95 +166,75 @@
             const isMember = !!t.member_id;
             const displayName = t.member_name || t.customer_name || 'Guest';
             const memberBadge = isMember
-                ? `<div class="flex items-center gap-2 mt-1">
-                     <span class="bg-blue-600 text-white text-xs font-bold px-2 py-0.5 rounded-full">👤 ${t.member_ref || 'Member'}</span>
-                     <span class="text-sm text-blue-200 font-bold">${displayName}</span>
+                ? `<div style="display:flex;align-items:center;gap:6px;margin-top:6px;">
+                     <span style="background:#1e3a6e;color:#93c5fd;font-size:11px;font-weight:700;padding:3px 8px;border-radius:20px;">👤 #${t.member_ref || ''}</span>
+                     <span style="font-size:13px;font-weight:600;color:#93c5fd;">${displayName}</span>
                    </div>`
-                : `<div class="mt-2 bg-red-600 text-white text-xs font-black px-3 py-1.5 rounded-lg animate-pulse text-center">
-                     ⚠️ NO MEMBER # — MUST CHARGE CARD BEFORE DONE
+                : `<div style="background:#7f1d1d;color:#fca5a5;font-size:12px;font-weight:800;padding:8px 12px;border-radius:10px;text-align:center;margin-top:8px;letter-spacing:0.02em;">
+                     ⚠️ NO MEMBER # — CHARGE CARD BEFORE MARKING DONE
                    </div>`;
 
             const pickupLine = t.pickup_time
-                ? `<div class="text-sm text-[#F5F0E9]/80 mt-2">⏰ Due back: <span class="font-bold text-yellow-300">${formatTime(t.pickup_time)}</span></div>`
+                ? `<div style="font-size:12px;color:rgba(255,255,255,0.5);margin-top:5px;">⏰ Due: <span style="color:#fbbf24;font-weight:700;">${formatTime(t.pickup_time)}</span></div>`
                 : '';
 
             if (sectionId === 'section-working') {
-                const urgentClass = t.urgent ? 'urgent-glow border-red-400/50' : 'glow-amber border-amber-400/30';
+                const pct = Math.min(100, Math.max(0, 100 - (t.remaining_minutes / (t.duration_minutes || 45) * 100)));
                 return `
-                    <div class="bg-[#3C507D]/70 backdrop-blur border ${urgentClass} rounded-xl p-4">
-                        <div class="flex items-start justify-between mb-2">
-                            <div class="flex-1">
-                                <div class="text-xs text-[#F5F0E9]/60 font-mono">${t.ticket_ref}</div>
-                                <div class="text-lg font-bold text-white mt-0.5">${t.service_name}</div>
-                                <div class="text-sm text-[#D9CBC2]/70">${t.vehicle_type === 'suv' ? '🚐 SUV/Van' : '🚙 Sedan'}</div>
+                    <div class="ticket-card working ${t.urgent ? 'urgent' : ''}">
+                        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;">
+                            <div style="flex:1;">
+                                <div style="font-size:10px;color:rgba(255,255,255,0.3);font-family:monospace;letter-spacing:0.05em;">${t.ticket_ref}</div>
+                                <div style="font-size:17px;font-weight:800;color:white;margin-top:2px;line-height:1.2;">${t.service_name}</div>
+                                <div style="font-size:12px;color:rgba(255,255,255,0.4);margin-top:2px;">${t.vehicle_type === 'suv' ? '🚐 SUV/Van' : '🚙 Sedan'}</div>
                                 ${memberBadge}
                                 ${pickupLine}
                             </div>
-                            <div class="text-right ml-3">
-                                ${t.urgent ? '<div class="text-xs bg-red-600 text-white px-2 py-1 rounded font-bold mb-1">URGENT</div>' : ''}
-                                <div class="text-2xl font-black text-amber-400 timer" id="timer-${t.id}">${formatMinutes(t.remaining_minutes)}</div>
-                                <div class="text-xs text-[#D9CBC2]/50">remaining</div>
+                            <div style="text-align:right;margin-left:12px;flex-shrink:0;">
+                                ${t.urgent ? '<div style="background:#dc2626;color:white;font-size:10px;font-weight:800;padding:3px 8px;border-radius:6px;margin-bottom:4px;">URGENT</div>' : ''}
+                                <div class="timer" id="timer-${t.id}" style="font-size:26px;font-weight:900;color:#fbbf24;">${formatMinutes(t.remaining_minutes)}</div>
+                                <div style="font-size:10px;color:rgba(255,255,255,0.3);">remaining</div>
                             </div>
                         </div>
-
-                        <div class="w-full bg-[#3C507D]/50 rounded-full h-2 overflow-hidden mb-3">
-                            <div class="bg-gradient-to-r from-amber-400 to-amber-500 h-full transition-all duration-500"
-                                 style="width: ${Math.min(100, 100 - (t.remaining_minutes / (t.duration_minutes || 45) * 100))}%"></div>
+                        <div style="background:rgba(255,255,255,0.06);border-radius:6px;height:4px;margin-bottom:12px;overflow:hidden;">
+                            <div style="background:linear-gradient(90deg,#f59e0b,#fbbf24);height:100%;width:${pct}%;transition:width 0.5s;border-radius:6px;"></div>
                         </div>
-
-                        <div class="grid grid-cols-2 gap-2">
-                            <button onclick="completeEarly(${t.id})"
-                                    class="bg-gradient-to-r from-[#E0C58F] to-[#c9a86f] text-[#112250] font-bold py-2 px-3 rounded-lg transition text-sm tap-highlight">
-                                ✅ DONE
-                            </button>
-                            <button onclick="openPaymentModal(${t.id}, '${t.ticket_ref}', ${t.service_price})"
-                                    class="bg-gradient-to-r from-blue-500 to-blue-600 text-white font-bold py-2 px-3 rounded-lg transition text-sm tap-highlight ${isMember ? 'opacity-40' : ''}">
-                                💳 CHARGE
-                            </button>
-                            <button onclick="openVoidModal(${t.id}, '${t.ticket_ref}')"
-                                    class="col-span-2 bg-red-600/20 hover:bg-red-600/40 text-red-300 font-bold py-1.5 px-3 rounded-lg transition text-sm tap-highlight border border-red-600/50">
-                                ❌ Void
-                            </button>
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                            <button onclick="completeEarly(${t.id})" class="btn btn-gold">✅ DONE</button>
+                            <button onclick="openPaymentModal(${t.id}, '${t.ticket_ref}', ${t.service_price})" class="btn btn-blue" style="${isMember ? 'opacity:0.35;' : ''}">💳 CHARGE</button>
+                            <button onclick="openVoidModal(${t.id}, '${t.ticket_ref}')" class="btn btn-red" style="grid-column:span 2;">Void Ticket</button>
                         </div>
-                    </div>
-                `;
+                    </div>`;
             } else if (sectionId === 'section-waiting') {
                 return `
-                    <div class="bg-[#3C507D]/70 backdrop-blur border ${t.urgent ? 'border-red-400/50 border-2' : 'border-blue-400/30'} rounded-xl p-4">
-                        <div class="flex items-start justify-between mb-2">
-                            <div class="flex-1">
-                                <div class="text-xs text-[#F5F0E9]/60 font-mono">${t.ticket_ref}</div>
-                                <div class="text-lg font-bold text-white mt-0.5">${t.service_name}</div>
-                                <div class="text-sm text-[#D9CBC2]/70">${t.vehicle_type === 'suv' ? '🚐 SUV/Van' : '🚙 Sedan'}</div>
+                    <div class="ticket-card" style="${t.urgent ? 'border-color:rgba(248,113,113,0.4);' : ''}">
+                        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;">
+                            <div style="flex:1;">
+                                <div style="font-size:10px;color:rgba(255,255,255,0.3);font-family:monospace;">${t.ticket_ref}</div>
+                                <div style="font-size:17px;font-weight:800;color:white;margin-top:2px;">${t.service_name}</div>
+                                <div style="font-size:12px;color:rgba(255,255,255,0.4);margin-top:2px;">${t.vehicle_type === 'suv' ? '🚐 SUV/Van' : '🚙 Sedan'}</div>
                                 ${memberBadge}
                                 ${pickupLine}
                             </div>
-                            <div class="text-right">
-                                ${t.urgent ? '<div class="text-xs bg-red-600 text-white px-2 py-1 rounded font-bold">URGENT</div>' : ''}
-                            </div>
+                            ${t.urgent ? '<div style="background:#dc2626;color:white;font-size:10px;font-weight:800;padding:3px 8px;border-radius:6px;">URGENT</div>' : ''}
                         </div>
-                        <button onclick="startTicket(${t.id})"
-                                class="w-full bg-gradient-to-r from-blue-500 to-blue-600 text-white font-bold py-2 px-4 rounded-lg transition text-sm tap-highlight">
-                            ▶ START
-                        </button>
-                    </div>
-                `;
-            } else { // done
+                        <button onclick="startTicket(${t.id})" class="btn btn-blue" style="width:100%;font-size:14px;padding:12px;">▶ START</button>
+                    </div>`;
+            } else {
                 return `
-                    <div class="bg-[#3C507D]/30 backdrop-blur border border-green-400/20 rounded-xl p-3 opacity-75 hover:opacity-100 transition">
-                        <div class="flex items-center justify-between">
+                    <div class="ticket-card" style="padding:12px;margin-bottom:6px;opacity:0.8;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;">
                             <div>
-                                <div class="text-xs text-[#F5F0E9]/80 font-mono">${t.ticket_ref}</div>
-                                <div class="font-bold text-white text-sm">${t.service_name}</div>
-                                <div class="text-xs mt-1">
-                                    ${isMember ? `<span class="text-blue-300">👤 ${t.member_ref}</span>` : '<span class="text-green-300">💳 Card</span>'}
-                                    <span class="text-[#D9CBC2]/50 ml-1">${displayName}</span>
+                                <div style="font-size:10px;color:rgba(255,255,255,0.3);font-family:monospace;">${t.ticket_ref}</div>
+                                <div style="font-size:14px;font-weight:700;color:white;margin-top:2px;">${t.service_name}</div>
+                                <div style="font-size:12px;margin-top:3px;">
+                                    ${isMember ? `<span style="color:#93c5fd;">👤 #${t.member_ref}</span>` : '<span style="color:#34d399;">💳 Card</span>'}
+                                    <span style="color:rgba(255,255,255,0.3);margin-left:4px;">${displayName}</span>
                                 </div>
                             </div>
-                            <span class="text-2xl">✓</span>
+                            <div style="color:#34d399;font-size:20px;font-weight:900;">✓</div>
                         </div>
-                    </div>
-                `;
+                    </div>`;
             }
         }).join('');
     }
