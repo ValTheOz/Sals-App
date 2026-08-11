@@ -202,6 +202,7 @@
                         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
                             <button onclick="completeEarly(${t.id})" class="btn btn-gold">✅ DONE</button>
                             <button onclick="openPaymentModal(${t.id}, '${t.ticket_ref}', ${t.service_price})" class="btn btn-blue" style="${isMember ? 'opacity:0.35;' : ''}">💳 CHARGE</button>
+                            <button onclick="textToPay(${t.id})" class="btn" style="grid-column:span 2;background:#166534;color:#bbf7d0;${isMember ? 'opacity:0.35;' : ''}">📱 TEXT TO PAY</button>
                             <button onclick="openVoidModal(${t.id}, '${t.ticket_ref}')" class="btn btn-red" style="grid-column:span 2;">Void Ticket</button>
                         </div>
                     </div>`;
@@ -260,6 +261,26 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ ticket_id: ticketId })
         }).then(() => setTimeout(loadQueue, 300));
+    }
+
+    async function textToPay(ticketId) {
+        try {
+            const res = await fetch('/api/text-to-pay', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ticket_id: ticketId })
+            });
+            const data = await res.json();
+            if (data.ok && data.sms_sent) {
+                alert('✅ Payment link texted to customer!');
+            } else if (data.ok && !data.sms_sent) {
+                alert('Link created but text failed. Share manually:\n' + data.url);
+            } else {
+                alert('⚠️ ' + (data.error || 'Could not create payment link'));
+            }
+        } catch (e) {
+            alert('Error: ' + e.message);
+        }
     }
 
     function openPaymentModal(ticketId, ticketRef, amount) {

@@ -355,6 +355,55 @@ def api_mark_paid():
     return jsonify({"ok": True})
 
 
+@tickets_bp.route("/api/text-to-pay", methods=["POST"])
+def api_text_to_pay():
+    """Generate a Square payment link for the ticket and text it to the customer."""
+    from routes.square_pay import create_and_send_pay_link
+    data = request.get_json()
+    ticket_id = int(data["ticket_id"])
+    result = create_and_send_pay_link(ticket_id)
+    return jsonify(result), (200 if result.get("ok") else 400)
+
+
+@tickets_bp.route("/square-webhook", methods=["POST"])
+def square_webhook():
+    """Square calls this when a payment completes. Auto-marks the ticket paid (#6)."""
+    import os
+    import hmac
+    import hashlib
+    import base64
+
+    raw_body = request.get_data()
+
+    # Verify the request truly came from Square (if signature key is configured)
+    sig_key = os.getenv("SQUARE_WEBHOOK_SIGNATURE_KEY")
+    if sig_key:
+        notification_url = request.url
+        payload = notification_url.encode() + raw_body
+        expected = base64.b64encode(
+            hmac.new(sig_key.encode(), payload, hashlib.sha256).digest()
+        ).decode()
+        received = request.headers.get("x-square-hmacsha256-signature", "")
+        if not hmac.compare_digest(expected, received):
+            return jsonify({"ok": False, "error": "bad signature"}), 403
+
+    event = request.get_json(silent=True) or {}
+    event_type = event.get("type", "")
+
+    # We care about completed payments
+    if event_type in ("payment.created", "payment.updated"):
+        payment = event.get("data", {}).get("object", {}).get("payment", {})
+        if payment.get("status") == "COMPLETED":
+            order_id = payment.get("order_id")
+            payment_id = payment.get("id")
+            if order_id:
+                from routes.square_pay import mark_paid_by_order
+                mark_paid_by_order(order_id, payment_id)
+
+    # Always 200 so Square doesn't retry endlessly
+    return jsonify({"ok": True})
+
+
 @tickets_bp.route("/api/void-ticket", methods=["POST"])
 def api_void_ticket():
     """Void/cancel a ticket with reason."""
