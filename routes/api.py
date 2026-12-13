@@ -1,9 +1,22 @@
 """JSON API routes — for OZ Desktop dashboard and AJAX calls."""
+import os
 from flask import Blueprint, jsonify, request
 from db import query, query_one
 from decimal import Decimal
 
 api_bp = Blueprint("api", __name__)
+
+
+@api_bp.route("/run-backup")
+def run_backup():
+    """Nightly backup trigger — hit by an external scheduler. Protected by a key."""
+    key = request.args.get("key", "")
+    expected = os.getenv("BACKUP_KEY", "sals-backup-2026")
+    if key != expected:
+        return jsonify({"ok": False, "error": "unauthorized"}), 403
+    from routes.backup import email_backup
+    result = email_backup()
+    return jsonify(result), (200 if result.get("ok") else 500)
 
 
 def _dec(val):
