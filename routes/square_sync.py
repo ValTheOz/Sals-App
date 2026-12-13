@@ -47,7 +47,10 @@ def sync_shifts_for_date(target_date: date = None):
 
             clock_in = datetime.fromisoformat(str(tc.start_at).replace("Z", "+00:00"))
             clock_out = datetime.fromisoformat(str(tc.end_at).replace("Z", "+00:00")) if tc.end_at else None
-            hours_worked = round((clock_out - clock_in).total_seconds() / 3600, 2) if clock_out else None
+            # If still clocked in (no clock-out), count hours from clock-in until now
+            # so labor shows live during the workday instead of $0.
+            end_for_calc = clock_out or datetime.now(timezone.utc)
+            hours_worked = round((end_for_calc - clock_in).total_seconds() / 3600, 2)
 
             # Match to sas_staff by square_employee_id
             staff = query_one(
