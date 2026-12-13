@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Crew — SAL'S</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; font-family:'Inter',sans-serif; -webkit-tap-highlight-color:transparent; -webkit-user-select:none; user-select:none; }
+        body { background:#080f1e; color:white; min-height:100vh; padding-bottom:40px; }
+
+        .top { position:sticky; top:0; z-index:50; background:#080f1e; border-bottom:1px solid rgba(255,255,255,0.06); padding:16px 20px; display:flex; align-items:center; justify-content:space-between; }
+        .brand { font-size:20px; font-weight:900; }
+        .brand span { color:#E0C58F; }
+        .newbtn { background:linear-gradient(135deg,#E0C58F,#c9a86f); color:#080f1e; font-size:16px; font-weight:800; padding:12px 24px; border-radius:14px; text-decoration:none; }
+
+        .colhead { font-size:13px; font-weight:800; letter-spacing:0.1em; text-transform:uppercase; padding:20px 20px 10px; display:flex; align-items:center; gap:10px; }
+        .dot { width:10px; height:10px; border-radius:50%; animation:pulse 2s infinite; }
+        @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+        .cards { padding:0 16px; display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+
+        .card { background:#0f1d35; border:1px solid rgba(255,255,255,0.08); border-radius:20px; padding:20px; }
+        .card.working { border-color:rgba(251,191,36,0.3); }
+        .card.urgent { border-color:rgba(248,113,113,0.5); }
+
+        .cust { font-size:26px; font-weight:900; line-height:1.1; }
+        .svc { font-size:18px; color:rgba(255,255,255,0.6); margin-top:4px; font-weight:600; }
+        .veh { font-size:15px; color:rgba(255,255,255,0.4); margin-top:2px; }
+        .badge-member { display:inline-block; background:#1e3a6e; color:#93c5fd; font-size:13px; font-weight:700; padding:4px 12px; border-radius:20px; margin-top:8px; }
+        .badge-guest { display:block; background:#7f1d1d; color:#fca5a5; font-size:14px; font-weight:800; padding:8px 12px; border-radius:10px; margin-top:8px; text-align:center; }
+        .due { font-size:15px; color:#fbbf24; font-weight:700; margin-top:8px; }
+        .timer { font-size:22px; font-weight:900; color:#fbbf24; margin-top:6px; }
+
+        .bigbtn { width:100%; border:none; border-radius:16px; font-size:22px; font-weight:900; padding:22px; margin-top:16px; cursor:pointer; letter-spacing:0.02em; }
+        .bigbtn:active { transform:scale(0.97); }
+        .btn-start { background:#1e3a6e; color:#bfdbfe; }
+        .btn-done { background:linear-gradient(135deg,#E0C58F,#c9a86f); color:#080f1e; }
+
+        .empty { grid-column:span 2; text-align:center; color:rgba(255,255,255,0.2); padding:50px 0; font-size:18px; }
+        .section { margin-bottom:10px; }
+    </style>
+</head>
+<body>
+
+    <div class="top">
+        <div class="brand">SAL'S <span>CREW</span></div>
+        <a href="/new" class="newbtn">+ NEW CAR</a>
+    </div>
+
+    <!-- IN PROGRESS -->
+    <div class="section">
+        <div class="colhead"><div class="dot" style="background:#fbbf24;"></div><span style="color:#fbbf24;">Washing Now / Lavando</span></div>
+        <div class="cards" id="working"><div class="empty">No cars</div></div>
+    </div>
+
+    <!-- WAITING -->
+    <div class="section">
+        <div class="colhead"><div class="dot" style="background:#60a5fa;"></div><span style="color:#60a5fa;">Waiting / Esperando</span></div>
+        <div class="cards" id="waiting"><div class="empty">No cars</div></div>
+    </div>
+
+    <script>
+    function fmtTime(iso) {
+        if (!iso) return '';
+        const d = new Date(iso);
+        const h = d.getHours() % 12 || 12;
+        const m = String(d.getMinutes()).padStart(2,'0');
+        return `${h}:${m} ${d.getHours()>=12?'PM':'AM'}`;
+    }
+
+    async function load() {
+        try {
+            const res = await fetch('/api/queue-today');
+            const data = await res.json();
+            const working = data.tickets.filter(t => t.status === 'in_progress');
+            const waiting = data.tickets.filter(t => t.status === 'queued');
+
+            document.getElementById('working').innerHTML = working.length ? working.map(t => {
+                const name = t.member_name || t.customer_name || 'Guest';
+                const isMember = !!t.member_id;
+                const badge = isMember
+                    ? `<span class="badge-member">👤 #${t.member_ref||''}</span>`
+                    : (t.paid_at ? '<span class="badge-member" style="background:#14532d;color:#86efac;">✓ Paid</span>'
+                                 : '<span class="badge-guest">⚠️ GUEST — CHARGE FIRST</span>');
+                const due = t.pickup_time ? `<div class="due">⏰ Due ${fmtTime(t.pickup_time)}</div>` : '';
+                return `<div class="card working ${t.urgent?'urgent':''}">
+                    <div class="cust">${name}</div>
+                    <div class="svc">${t.service_name}</div>
+                    <div class="veh">${t.vehicle_type==='suv'?'🚐 SUV/Van':'🚙 Sedan'}</div>
+                    ${badge}
+                    ${due}
+                    <button class="bigbtn btn-done" onclick="finishCar(${t.id}, ${isMember}, ${!!t.paid_at})">✅ DONE</button>
+                </div>`;
+            }).join('') : '<div class="empty">No cars washing<br><span style="font-size:14px;">Ningún auto</span></div>';
+
+            document.getElementById('waiting').innerHTML = waiting.length ? waiting.map(t => {
+                const name = t.member_name || t.customer_name || 'Guest';
+                const isMember = !!t.member_id;
+                const badge = isMember ? `<span class="badge-member">👤 #${t.member_ref||''}</span>` : '';
+                return `<div class="card">
+                    <div class="cust">${name}</div>
+                    <div class="svc">${t.service_name}</div>
+                    <div class="veh">${t.vehicle_type==='suv'?'🚐 SUV/Van':'🚙 Sedan'}</div>
+                    ${badge}
+                    <button class="bigbtn btn-start" onclick="startCar(${t.id})">▶ START</button>
+                </div>`;
+            }).join('') : '<div class="empty">No cars waiting<br><span style="font-size:14px;">Ninguno esperando</span></div>';
+        } catch(e) { console.error(e); }
+    }
+
+    function startCar(id) {
+        fetch('/api/move-ticket', {
+            method:'POST', headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({ticket_id:id, status:'in_progress'})
+        }).then(() => setTimeout(load, 200));
+    }
+
+    function finishCar(id, isMember, isPaid) {
+        // Protect money: warn if a guest hasn't been charged yet
+        if (!isMember && !isPaid) {
+            if (!confirm('⚠️ This GUEST has not been charged yet!\n\nMake sure payment is collected before finishing.\n\nFinish anyway? / ¿Terminar de todos modos?')) return;
+        }
+        fetch('/api/complete-early', {
+            method:'POST', headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({ticket_id:id})
+        }).then(() => setTimeout(load, 200));
+    }
+
+    load();
+    setInterval(load, 5000);
+    </script>
+</body>
+</html>

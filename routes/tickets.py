@@ -30,6 +30,12 @@ def tv_display():
     return render_template("tickets/tv.html")
 
 
+@tickets_bp.route("/crew")
+def crew_screen():
+    """Simple employee screen — big cards, START and DONE only. For the wash-area iPad."""
+    return render_template("tickets/crew.html")
+
+
 @tickets_bp.route("/new")
 def new_ticket():
     """New ticket — simple visual form."""
